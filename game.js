@@ -192,9 +192,11 @@ const SCREENS = {
 };
 
 const UI = {
+    level: document.getElementById('levelDisplay'),
     score: document.getElementById('scoreDisplay'),
     combo: document.getElementById('comboDisplay'),
     health: document.getElementById('healthDisplay'),
+    timer: document.getElementById('timerDisplay'),
     bpm: document.getElementById('bpmDisplay'),
     finalScore: document.getElementById('finalScoreDisplay'),
     overlay: document.getElementById('startOverlay'),
@@ -326,6 +328,9 @@ function startLevel(levelId) {
     gameState.bpm = level.bpm;
     gameState.health = level.health ?? CONFIG.HEALTH.startingHealth;
 
+    if (UI.level) {
+        UI.level.textContent = level.name.split(' ')[0];
+    }
     if (UI.bpm) {
         UI.bpm.textContent = String(level.bpm);
     }
@@ -699,6 +704,9 @@ function startGame(resetState = true) {
         }
         if (UI.combo) {
             UI.combo.textContent = '0x';
+        }
+        if (UI.timer) {
+            UI.timer.textContent = `${Math.ceil(gameState.levelTimer)}s`;
         }
         updateHealthDisplay();
         scheduleUpcomingCues();
@@ -1142,6 +1150,9 @@ function update(deltaTime) {
 
     // Level timer countdown
     gameState.levelTimer = Math.max(0, gameState.levelTimer - deltaTime);
+    if (UI.timer) {
+        UI.timer.textContent = `${Math.ceil(gameState.levelTimer)}s`;
+    }
     if (gameState.levelTimer <= 0) {
         setScreen(SCREENS.ENDED);
         return;
