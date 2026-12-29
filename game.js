@@ -48,17 +48,24 @@ const CONFIG = {
             scoreMultiplier: 2.0
         }
     },
+    COOKING_ACTIONS: {
+        chop: { label: 'CHOP', icon: '🔪', color: '#f28482' },
+        stir: { label: 'STIR', icon: '🥣', color: '#f6bd60' },
+        fry: { label: 'FRY', icon: '🍳', color: '#f5cac3' },
+        flip: { label: 'FLIP', icon: '🥞', color: '#84a59d' },
+        serve: { label: 'SERVE', icon: '🍽️', color: '#b5838d' }
+    },
     COOKING_PATTERNS: {
-        croissantPrep: ['chop', 'fold', 'fill', 'bake', 'plate'],
-        afternoonRush: ['whisk', 'pour', 'flip', 'simmer', 'glaze', 'garnish', 'plate', 'serve'],
+        croissantPrep: ['chop', 'stir', 'fry', 'flip', 'serve'],
+        afternoonRush: ['chop', 'stir', 'fry', 'flip', 'stir', 'fry', 'flip', 'serve'],
         espressoFinale: [
-            'grind', 'tamp', 'brew', 'steam', 'pour', 'foam',
-            'swirl', 'drizzle', 'sprinkle', 'pair', 'plate', 'serve'
+            'chop', 'stir', 'fry', 'flip', 'chop', 'stir',
+            'fry', 'flip', 'stir', 'fry', 'flip', 'serve'
         ],
         midnightPatisserie: [
-            'sift', 'whisk', 'fold', 'pipe', 'bake',
-            'cool', 'slice', 'layer', 'frost', 'torch',
-            'glaze', 'sprinkle', 'garnish', 'plate', 'serve'
+            'chop', 'stir', 'fry', 'flip', 'chop',
+            'stir', 'fry', 'flip', 'chop', 'stir',
+            'fry', 'flip', 'stir', 'flip', 'serve'
         ]
     },
     LEVELS: {
@@ -943,17 +950,56 @@ function render() {
             return;
         }
 
+        const action = CONFIG.COOKING_ACTIONS[cue.step] || CONFIG.COOKING_ACTIONS.chop;
         const cueX = spawnX + (centerX - spawnX) * progress;
-        ctx.fillStyle = '#f28482';
+
+        ctx.fillStyle = action.color;
         ctx.beginPath();
-        ctx.arc(cueX, centerY, 14, 0, Math.PI * 2);
+        ctx.arc(cueX, centerY, 16, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#24160e';
+        ctx.font = '14px "Segoe UI Emoji", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(action.icon, cueX, centerY + 1);
 
         ctx.fillStyle = '#fff9f2';
         ctx.font = '700 10px "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(cue.step.toUpperCase(), cueX, centerY - 20);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(action.label, cueX, centerY - 22);
     });
+
+    // Upcoming cues preview strip at top-center
+    const upcoming = gameState.cues.filter((c) => !c.hit).slice(0, 4);
+    if (upcoming.length > 0) {
+        const boxWidth = 76;
+        const gap = 8;
+        const totalWidth = upcoming.length * boxWidth + (upcoming.length - 1) * gap;
+        const startX = (width - totalWidth) / 2;
+
+        upcoming.forEach((cue, idx) => {
+            const action = CONFIG.COOKING_ACTIONS[cue.step] || CONFIG.COOKING_ACTIONS.chop;
+            const x = startX + idx * (boxWidth + gap);
+            const y = 18;
+
+            ctx.fillStyle = idx === 0 ? 'rgba(255, 249, 242, 0.22)' : 'rgba(255, 249, 242, 0.1)';
+            ctx.beginPath();
+            ctx.roundRect(x, y, boxWidth, 30, 8);
+            ctx.fill();
+
+            ctx.fillStyle = action.color;
+            ctx.beginPath();
+            ctx.arc(x + 14, y + 15, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fff9f2';
+            ctx.font = '700 11px "Segoe UI", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(action.label, x + 25, y + 15);
+        });
+    }
     ctx.restore();
 
     // Status label
