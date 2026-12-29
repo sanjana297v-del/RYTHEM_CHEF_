@@ -9,6 +9,73 @@ const CONFIG = {
     CANVAS_WIDTH: 800,
     CANVAS_HEIGHT: 500,
     BPM: 120,
+    TIMERS: {
+        perfectWindowMs: 60,
+        goodWindowMs: 130,
+        hitWindowMs: 180,
+        feedbackDurationMs: 450,
+        maxDeltaTime: 0.1
+    },
+    HEALTH: {
+        maxHealth: 100,
+        startingHealth: 100,
+        hitRecovery: 3,
+        missPenalty: 12
+    },
+    DIFFICULTIES: {
+        easy: {
+            label: 'Easy',
+            windowMultiplier: 1.25,
+            penaltyMultiplier: 0.75,
+            scoreMultiplier: 1.0
+        },
+        normal: {
+            label: 'Normal',
+            windowMultiplier: 1.0,
+            penaltyMultiplier: 1.0,
+            scoreMultiplier: 1.25
+        },
+        hard: {
+            label: 'Hard',
+            windowMultiplier: 0.8,
+            penaltyMultiplier: 1.35,
+            scoreMultiplier: 1.6
+        }
+    },
+    COOKING_PATTERNS: {
+        croissantPrep: ['chop', 'fold', 'bake', 'plate'],
+        afternoonRush: ['whisk', 'pour', 'flip', 'glaze', 'serve'],
+        espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve']
+    },
+    LEVELS: {
+        morning: {
+            id: 'morning',
+            name: 'Morning Croissants',
+            bpm: 100,
+            durationSeconds: 45,
+            difficulty: 'easy',
+            pattern: 'croissantPrep',
+            pointsPerHit: 100
+        },
+        afternoon: {
+            id: 'afternoon',
+            name: 'Afternoon Rush',
+            bpm: 120,
+            durationSeconds: 60,
+            difficulty: 'normal',
+            pattern: 'afternoonRush',
+            pointsPerHit: 150
+        },
+        evening: {
+            id: 'evening',
+            name: 'Evening Espresso',
+            bpm: 140,
+            durationSeconds: 75,
+            difficulty: 'hard',
+            pattern: 'espressoFinale',
+            pointsPerHit: 200
+        }
+    },
     COLORS: {
         background: '#2a1a11',
         counter: '#4e3121',
@@ -19,6 +86,14 @@ const CONFIG = {
         accent: '#4ea88a'
     }
 };
+
+/**
+ * Retrieve a level configuration by id, falling back to 'afternoon'.
+ * @param {string} levelId
+ */
+function getLevelConfig(levelId) {
+    return CONFIG.LEVELS[levelId] || CONFIG.LEVELS.afternoon;
+}
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
