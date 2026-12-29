@@ -27,6 +27,28 @@
     font-weight: 800;
     color: var(--cafe-cocoa);
     font-variant-numeric: tabular-nums;
+    display: inline-block;
+}
+
+.hud-value.combo-pop {
+    animation: comboPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    color: var(--strawberry-hover);
+}
+
+.hud-value.combo-reset {
+    animation: comboShake 0.28s ease-in-out;
+}
+
+@keyframes comboPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.32); }
+    100% { transform: scale(1); }
+}
+
+@keyframes comboShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
 }
 
 #game-container {

@@ -233,6 +233,7 @@ const gameState = {
     animationFrameId: null,
     score: 0,
     combo: 0,
+    maxCombo: 0,
     health: CONFIG.HEALTH.startingHealth,
     bpm: CONFIG.BPM,
     beatDuration: 60 / CONFIG.BPM,
@@ -571,6 +572,7 @@ function startGame(resetState = true) {
     if (resetState) {
         gameState.score = 0;
         gameState.combo = 0;
+        gameState.maxCombo = 0;
         gameState.elapsedTime = 0;
         gameState.beatProgress = 0;
         gameState.beatDuration = 60 / gameState.bpm;
@@ -722,6 +724,9 @@ function awardHazardAvoidance() {
 function applyJudgement(judgement, level, diff) {
     if (judgement === 'GOLDEN_PERFECT' || judgement === 'PERFECT' || judgement === 'GOOD') {
         gameState.combo += 1;
+        if (gameState.combo > gameState.maxCombo) {
+            gameState.maxCombo = gameState.combo;
+        }
         const basePoints = CONFIG.SCORING[judgement] || CONFIG.SCORING.GOOD;
         const comboBonus = Math.min(
             (gameState.combo - 1) * CONFIG.SCORING.COMBO_BONUS_PER_STEP,
@@ -735,6 +740,9 @@ function applyJudgement(judgement, level, diff) {
         }
         if (UI.combo) {
             UI.combo.textContent = `${gameState.combo}x`;
+            UI.combo.classList.remove('combo-pop', 'combo-reset');
+            void UI.combo.offsetWidth;
+            UI.combo.classList.add('combo-pop');
         }
 
         const label = judgement === 'GOLDEN_PERFECT' ? 'GOLDEN PERFECT!' : `${judgement}!`;
@@ -747,6 +755,9 @@ function applyJudgement(judgement, level, diff) {
         gameState.combo = 0;
         if (UI.combo) {
             UI.combo.textContent = '0x';
+            UI.combo.classList.remove('combo-pop', 'combo-reset');
+            void UI.combo.offsetWidth;
+            UI.combo.classList.add('combo-reset');
         }
         gameState.feedbackText = 'MISS';
         gameState.feedbackColor = '#f28482';
@@ -1174,6 +1185,19 @@ function render() {
         ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(gameState.feedbackText, centerX, laneY - 48);
+    }
+
+    // Animated canvas combo badge
+    if (gameState.isRunning && gameState.combo >= 2) {
+        const comboScale = 1 + Math.min(gameState.feedbackTimer, 0.25) * 0.6;
+        ctx.save();
+        ctx.translate(centerX, laneY - 76);
+        ctx.scale(comboScale, comboScale);
+        ctx.fillStyle = '#ffe5ec';
+        ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${gameState.combo}x COMBO!`, 0, 0);
+        ctx.restore();
     }
 
     // Status label
