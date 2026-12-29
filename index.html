@@ -33,10 +33,50 @@
         <main id="game-container">
             <canvas id="gameCanvas" width="800" height="500"></canvas>
 
-            <div id="startOverlay" class="game-overlay">
-                <h2>Welcome to The Melody Cafe</h2>
-                <p>Get ready to cook on the beat!</p>
-                <button id="startBtn" class="btn-primary" type="button">Start Service</button>
+            <div id="startOverlay" class="game-overlay main-menu">
+                <div class="menu-decor" aria-hidden="true">
+                    <span class="decor-item d1">🥐</span>
+                    <span class="decor-item d2">☕</span>
+                    <span class="decor-item d3">🎵</span>
+                    <span class="decor-item d4">🍳</span>
+                    <span class="decor-item d5">🧁</span>
+                    <span class="decor-item d6">🎶</span>
+                </div>
+
+                <div class="menu-card">
+                    <span class="menu-badge">The Melody Cafe</span>
+                    <h2 class="menu-title">Rhythm Chef</h2>
+                    <p class="menu-tagline">Cook to the beat, serve with sweetness</p>
+
+                    <div class="menu-buttons">
+                        <button id="startBtn" class="btn-menu btn-start" type="button">Start Game</button>
+                        <button id="howToPlayBtn" class="btn-menu btn-pastel" type="button">How to Play</button>
+                        <button id="creditsBtn" class="btn-menu btn-pastel" type="button">Credits</button>
+                        <button id="soundBtn" class="btn-menu btn-sound" type="button" aria-pressed="true">Sound: On</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="howToPlayModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
+                <div class="modal-card">
+                    <h3 id="howToPlayTitle">How to Play</h3>
+                    <ul class="modal-list">
+                        <li>Listen to the cafe beat and watch the rhythm lane.</li>
+                        <li>Press <kbd>Space</kbd> or tap on the beat to prep and plate orders.</li>
+                        <li>Chain accurate hits to build your Combo and boost your Score!</li>
+                    </ul>
+                    <button id="closeHowToPlayBtn" class="btn-menu btn-start" type="button">Got It</button>
+                </div>
+            </div>
+
+            <div id="creditsModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+                <div class="modal-card">
+                    <h3 id="creditsTitle">Credits</h3>
+                    <p class="modal-text"><strong>Rhythm Chef: The Melody Cafe</strong></p>
+                    <p class="modal-text">Built with HTML5 Canvas, CSS3 &amp; Vanilla JavaScript.</p>
+                    <p class="modal-text">Crafted for cozy rhythm-cooking fun.</p>
+                    <button id="closeCreditsBtn" class="btn-menu btn-start" type="button">Back</button>
+                </div>
             </div>
         </main>
 

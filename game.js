@@ -28,11 +28,19 @@ const UI = {
     combo: document.getElementById('comboDisplay'),
     bpm: document.getElementById('bpmDisplay'),
     overlay: document.getElementById('startOverlay'),
-    startBtn: document.getElementById('startBtn')
+    startBtn: document.getElementById('startBtn'),
+    howToPlayBtn: document.getElementById('howToPlayBtn'),
+    creditsBtn: document.getElementById('creditsBtn'),
+    soundBtn: document.getElementById('soundBtn'),
+    howToPlayModal: document.getElementById('howToPlayModal'),
+    creditsModal: document.getElementById('creditsModal'),
+    closeHowToPlayBtn: document.getElementById('closeHowToPlayBtn'),
+    closeCreditsBtn: document.getElementById('closeCreditsBtn')
 };
 
 const gameState = {
     isRunning: false,
+    soundEnabled: true,
     animationFrameId: null,
     score: 0,
     combo: 0,
@@ -58,13 +66,119 @@ function init() {
     }
 
     if (UI.startBtn) {
-        UI.startBtn.addEventListener('click', startGame);
+        UI.startBtn.addEventListener('click', () => {
+            playUiSound(523.25);
+            startGame();
+        });
+    }
+
+    if (UI.howToPlayBtn) {
+        UI.howToPlayBtn.addEventListener('click', () => {
+            playUiSound(440);
+            openModal(UI.howToPlayModal);
+        });
+    }
+
+    if (UI.creditsBtn) {
+        UI.creditsBtn.addEventListener('click', () => {
+            playUiSound(440);
+            openModal(UI.creditsModal);
+        });
+    }
+
+    if (UI.soundBtn) {
+        UI.soundBtn.addEventListener('click', toggleSound);
+    }
+
+    if (UI.closeHowToPlayBtn) {
+        UI.closeHowToPlayBtn.addEventListener('click', () => {
+            playUiSound(392);
+            closeAllModals();
+        });
+    }
+
+    if (UI.closeCreditsBtn) {
+        UI.closeCreditsBtn.addEventListener('click', () => {
+            playUiSound(392);
+            closeAllModals();
+        });
     }
 
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', handleKeyDown);
 
     render();
+}
+
+/**
+ * Toggle sound on/off and update the Sound button state.
+ */
+function toggleSound() {
+    gameState.soundEnabled = !gameState.soundEnabled;
+
+    if (UI.soundBtn) {
+        UI.soundBtn.textContent = gameState.soundEnabled ? 'Sound: On' : 'Sound: Off';
+        UI.soundBtn.setAttribute('aria-pressed', String(gameState.soundEnabled));
+        UI.soundBtn.classList.toggle('muted', !gameState.soundEnabled);
+    }
+
+    if (gameState.soundEnabled) {
+        playUiSound(587.33);
+    }
+}
+
+/**
+ * Play a gentle cafe chime for menu interactions when sound is enabled.
+ * @param {number} frequency
+ */
+function playUiSound(frequency) {
+    if (!gameState.soundEnabled) {
+        return;
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+        return;
+    }
+
+    const audioCtx = new AudioCtx();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+    gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime + 0.15);
+}
+
+/**
+ * Open a menu modal after closing any other open modals.
+ * @param {HTMLElement|null} modal
+ */
+function openModal(modal) {
+    closeAllModals();
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
+}
+
+/**
+ * Close all menu modals.
+ */
+function closeAllModals() {
+    if (UI.howToPlayModal) {
+        UI.howToPlayModal.classList.add('hidden');
+    }
+    if (UI.creditsModal) {
+        UI.creditsModal.classList.add('hidden');
+    }
 }
 
 /**
@@ -116,8 +230,15 @@ function startGame() {
  * @param {KeyboardEvent} event
  */
 function handleKeyDown(event) {
+    if (event.code === 'Escape') {
+        closeAllModals();
+        return;
+    }
+
     if (event.code === 'Space' && !gameState.isRunning) {
         event.preventDefault();
+        closeAllModals();
+        playUiSound(523.25);
         startGame();
     }
 }
