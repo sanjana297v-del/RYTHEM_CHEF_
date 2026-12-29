@@ -243,6 +243,7 @@ const gameState = {
     nextCueBeat: 2,
     patternIndex: 0,
     cues: [],
+    obstacles: [],
     levelTimer: 0,
     burnTimer: 0,
     lastTimestamp: 0,
@@ -587,6 +588,7 @@ function startGame(resetState = true) {
         gameState.nextCueBeat = 2;
         gameState.patternIndex = 0;
         gameState.cues = [];
+        gameState.obstacles = [];
         gameState.levelTimer = level.durationSeconds || 60;
         gameState.burnTimer = level.mechanics?.burn ? level.mechanics.burnTimerSeconds : 0;
         if (UI.score) {
@@ -597,6 +599,7 @@ function startGame(resetState = true) {
         }
         updateHealthDisplay();
         scheduleUpcomingCues();
+        spawnObstacles(level);
     }
 
     setScreen(SCREENS.GAMEPLAY);
@@ -938,6 +941,18 @@ function update(deltaTime) {
         gameState.feedbackTimer = Math.max(0, gameState.feedbackTimer - deltaTime);
     }
 
+    // Update moving kitchen obstacles
+    gameState.obstacles.forEach((obs) => {
+        obs.x += obs.vx * deltaTime;
+        if (obs.x - obs.radius <= obs.minX) {
+            obs.x = obs.minX + obs.radius;
+            obs.vx = Math.abs(obs.vx);
+        } else if (obs.x + obs.radius >= obs.maxX) {
+            obs.x = obs.maxX - obs.radius;
+            obs.vx = -Math.abs(obs.vx);
+        }
+    });
+
     // Level timer countdown
     gameState.levelTimer = Math.max(0, gameState.levelTimer - deltaTime);
     if (gameState.levelTimer <= 0) {
@@ -1209,6 +1224,73 @@ function renderAriaBelle() {
 }
 
 /**
+ * Spawn patrolling kitchen obstacles with level-dependent speed.
+ * @param {object} level
+ */
+function spawnObstacles(level) {
+    gameState.obstacles = [];
+    if (!level.mechanics?.obstacles) {
+        return;
+    }
+
+    const speed = 90 + Math.max(0, level.bpm - 100) * 1.8;
+    const laneY = CONFIG.CANVAS_HEIGHT * 0.45 + 52;
+
+    gameState.obstacles.push({
+        x: 180,
+        y: laneY,
+        vx: speed,
+        radius: 18,
+        minX: 70,
+        maxX: CONFIG.CANVAS_WIDTH - 70,
+        icon: '🛒'
+    });
+
+    if (level.difficulty === 'hard' || level.difficulty === 'master') {
+        gameState.obstacles.push({
+            x: CONFIG.CANVAS_WIDTH - 180,
+            y: laneY,
+            vx: -speed * 1.15,
+            radius: 18,
+            minX: 70,
+            maxX: CONFIG.CANVAS_WIDTH - 70,
+            icon: '🫖'
+        });
+    }
+}
+
+/**
+ * Render moving kitchen obstacles.
+ */
+function renderObstacles() {
+    if (!gameState.obstacles.length) {
+        return;
+    }
+
+    ctx.save();
+    gameState.obstacles.forEach((obs) => {
+        ctx.fillStyle = 'rgba(242, 132, 130, 0.25)';
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.radius + 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff1e6';
+        ctx.strokeStyle = '#f28482';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '16px "Segoe UI Emoji", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(obs.icon, obs.x, obs.y + 1);
+    });
+    ctx.restore();
+}
+
+/**
  * Render the current frame to the Canvas 2D context.
  */
 function render() {
@@ -1222,6 +1304,7 @@ function render() {
     renderBackground();
     renderKitchenProps();
     renderAriaBelle();
+    renderObstacles();
 
     // Beat pulse indicator
     const laneY = height * 0.45;
