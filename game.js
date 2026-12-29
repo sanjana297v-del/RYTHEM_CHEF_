@@ -244,6 +244,8 @@ const gameState = {
     patternIndex: 0,
     cues: [],
     obstacles: [],
+    particles: [],
+    floatingPopups: [],
     levelTimer: 0,
     burnTimer: 0,
     lastTimestamp: 0,
@@ -589,6 +591,8 @@ function startGame(resetState = true) {
         gameState.patternIndex = 0;
         gameState.cues = [];
         gameState.obstacles = [];
+        gameState.particles = [];
+        gameState.floatingPopups = [];
         gameState.levelTimer = level.durationSeconds || 60;
         gameState.burnTimer = level.mechanics?.burn ? level.mechanics.burnTimerSeconds : 0;
         if (UI.score) {
@@ -784,6 +788,57 @@ function applyHazardHit() {
 }
 
 /**
+ * Spawn lightweight burst particles at (x, y) for cooking/judgement feedback.
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ * @param {number} count
+ */
+function spawnParticles(x, y, color, count) {
+    if (gameState.particles.length > 60) {
+        gameState.particles.splice(0, count);
+    }
+
+    for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 55 + Math.random() * 75;
+        gameState.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            life: 0.45 + Math.random() * 0.2,
+            maxLife: 0.65,
+            size: 3 + Math.random() * 3,
+            color
+        });
+    }
+}
+
+/**
+ * Spawn a floating score/feedback popup at (x, y).
+ * @param {number} x
+ * @param {number} y
+ * @param {string} text
+ * @param {string} color
+ */
+function spawnFloatingPopup(x, y, text, color) {
+    if (gameState.floatingPopups.length > 12) {
+        gameState.floatingPopups.shift();
+    }
+
+    gameState.floatingPopups.push({
+        x,
+        y,
+        vy: -48,
+        text,
+        color,
+        life: 0.7,
+        maxLife: 0.7
+    });
+}
+
+/**
  * Apply score, combo bonus, health, and visual/audio feedback for a judgement.
  * @param {'GOLDEN_PERFECT'|'PERFECT'|'GOOD'|'MISS'} judgement
  * @param {object} level
@@ -823,10 +878,19 @@ function applyJudgement(judgement, level, diff) {
         }
 
         const label = judgement === 'GOLDEN_PERFECT' ? 'GOLDEN PERFECT!' : `${judgement}!`;
-        gameState.feedbackText = `${label} +${totalPoints}`;
-        gameState.feedbackColor =
+        const color =
             judgement === 'GOLDEN_PERFECT' ? '#ffd166' : judgement === 'PERFECT' ? '#4ea88a' : '#f6bd60';
+        const particleCount = judgement === 'GOLDEN_PERFECT' ? 14 : judgement === 'PERFECT' ? 10 : 6;
+
+        gameState.feedbackText = `${label} +${totalPoints}`;
+        gameState.feedbackColor = color;
         gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+
+        const targetX = CONFIG.CANVAS_WIDTH / 2;
+        const targetY = CONFIG.CANVAS_HEIGHT * 0.45;
+        spawnParticles(targetX, targetY, color, particleCount);
+        spawnFloatingPopup(targetX, targetY - 18, `+${totalPoints}`, color);
+
         playUiSound(judgement === 'GOLDEN_PERFECT' ? 783.99 : judgement === 'PERFECT' ? 659.25 : 523.25);
     } else {
         gameState.combo = 0;
@@ -839,6 +903,12 @@ function applyJudgement(judgement, level, diff) {
         gameState.feedbackText = 'MISS';
         gameState.feedbackColor = '#f28482';
         gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+
+        const targetX = CONFIG.CANVAS_WIDTH / 2;
+        const targetY = CONFIG.CANVAS_HEIGHT * 0.45;
+        spawnParticles(targetX, targetY, '#f28482', 5);
+        spawnFloatingPopup(targetX, targetY - 18, 'MISS', '#f28482');
+
         playUiSound(220);
 
         const penalty = Math.round(CONFIG.HEALTH.missPenalty * diff.penaltyMultiplier);
@@ -951,6 +1021,22 @@ function update(deltaTime) {
             obs.x = obs.maxX - obs.radius;
             obs.vx = -Math.abs(obs.vx);
         }
+    });
+
+    // Update particles
+    gameState.particles = gameState.particles.filter((p) => {
+        p.x += p.vx * deltaTime;
+        p.y += p.vy * deltaTime;
+        p.vy += 120 * deltaTime;
+        p.life -= deltaTime;
+        return p.life > 0;
+    });
+
+    // Update floating score popups
+    gameState.floatingPopups = gameState.floatingPopups.filter((pop) => {
+        pop.y += pop.vy * deltaTime;
+        pop.life -= deltaTime;
+        return pop.life > 0;
     });
 
     // Level timer countdown
@@ -1398,6 +1484,32 @@ function render() {
         ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(gameState.feedbackText, centerX, laneY - 48);
+    }
+
+    // Render particles
+    if (gameState.particles.length > 0) {
+        ctx.save();
+        gameState.particles.forEach((p) => {
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    // Render floating score popups
+    if (gameState.floatingPopups.length > 0) {
+        ctx.save();
+        ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        gameState.floatingPopups.forEach((pop) => {
+            ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, pop.x, pop.y);
+        });
+        ctx.restore();
     }
 
     // Animated canvas combo badge
