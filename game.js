@@ -49,7 +49,7 @@ const CONFIG = {
         }
     },
     COOKING_PATTERNS: {
-        croissantPrep: ['chop', 'fold', 'bake', 'plate'],
+        croissantPrep: ['chop', 'fold', 'fill', 'bake', 'plate'],
         afternoonRush: ['whisk', 'pour', 'flip', 'glaze', 'serve'],
         espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve'],
         midnightPatisserie: ['sift', 'whip', 'pipe', 'torch', 'garnish', 'serve']
@@ -58,12 +58,19 @@ const CONFIG = {
         morning: {
             id: 'morning',
             name: 'Morning Croissants',
-            description: 'Warm up with flaky butter croissants and a gentle morning groove.',
-            bpm: 100,
-            durationSeconds: 45,
+            description: 'Beginner-friendly shift: 5 gentle cooking steps with no hazards or burn mechanics.',
+            bpm: 90,
+            durationSeconds: 75,
+            health: 100,
             difficulty: 'easy',
             pattern: 'croissantPrep',
             pointsPerHit: 100,
+            mechanics: {
+                hazards: false,
+                obstacles: false,
+                burn: false,
+                bonusCues: false
+            },
             unlocked: true
         },
         afternoon: {
@@ -242,7 +249,7 @@ function startLevel(levelId) {
     const level = getLevelConfig(levelId);
     gameState.currentLevelId = level.id;
     gameState.bpm = level.bpm;
-    gameState.health = CONFIG.HEALTH.startingHealth;
+    gameState.health = level.health ?? CONFIG.HEALTH.startingHealth;
 
     if (UI.bpm) {
         UI.bpm.textContent = String(level.bpm);
