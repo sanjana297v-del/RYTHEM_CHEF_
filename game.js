@@ -22,6 +22,14 @@ const CONFIG = {
         hitRecovery: 3,
         missPenalty: 12
     },
+    SCORING: {
+        PERFECT: 100,
+        GOOD: 50,
+        GOLDEN_PERFECT: 200,
+        HAZARD_AVOIDANCE: 25,
+        COMBO_BONUS_PER_STEP: 5,
+        MAX_COMBO_BONUS: 100
+    },
     DIFFICULTIES: {
         easy: {
             label: 'Easy',
@@ -684,22 +692,43 @@ function handleCookingAction(action) {
     }
 
     targetCue.hit = true;
-    const judgement = judgeTiming(gameState.elapsedTime, targetCue.targetTime, level);
+    let judgement = judgeTiming(gameState.elapsedTime, targetCue.targetTime, level);
+    if (judgement === 'PERFECT' && targetCue.isGolden) {
+        judgement = 'GOLDEN_PERFECT';
+    }
     applyJudgement(judgement, level, diff);
 }
 
 /**
- * Apply score, combo, and visual/audio feedback for a judgement.
- * @param {'PERFECT'|'GOOD'|'MISS'} judgement
+ * Award points for successfully avoiding a hazard.
+ */
+function awardHazardAvoidance() {
+    const points = CONFIG.SCORING.HAZARD_AVOIDANCE;
+    gameState.score += points;
+    if (UI.score) {
+        UI.score.textContent = String(gameState.score);
+    }
+    gameState.feedbackText = `AVOIDED +${points}`;
+    gameState.feedbackColor = '#4ea88a';
+    gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+}
+
+/**
+ * Apply score, combo bonus, and visual/audio feedback for a judgement.
+ * @param {'GOLDEN_PERFECT'|'PERFECT'|'GOOD'|'MISS'} judgement
  * @param {object} level
  * @param {object} diff
  */
 function applyJudgement(judgement, level, diff) {
-    if (judgement === 'PERFECT' || judgement === 'GOOD') {
+    if (judgement === 'GOLDEN_PERFECT' || judgement === 'PERFECT' || judgement === 'GOOD') {
         gameState.combo += 1;
-        const basePoints = level.pointsPerHit || 100;
-        const timingMultiplier = judgement === 'PERFECT' ? 1.5 : 1.0;
-        gameState.score += Math.round(basePoints * timingMultiplier * diff.scoreMultiplier);
+        const basePoints = CONFIG.SCORING[judgement] || CONFIG.SCORING.GOOD;
+        const comboBonus = Math.min(
+            (gameState.combo - 1) * CONFIG.SCORING.COMBO_BONUS_PER_STEP,
+            CONFIG.SCORING.MAX_COMBO_BONUS
+        );
+        const totalPoints = Math.round((basePoints + comboBonus) * diff.scoreMultiplier);
+        gameState.score += totalPoints;
 
         if (UI.score) {
             UI.score.textContent = String(gameState.score);
@@ -708,10 +737,12 @@ function applyJudgement(judgement, level, diff) {
             UI.combo.textContent = `${gameState.combo}x`;
         }
 
-        gameState.feedbackText = `${judgement}!`;
-        gameState.feedbackColor = judgement === 'PERFECT' ? '#4ea88a' : '#f6bd60';
+        const label = judgement === 'GOLDEN_PERFECT' ? 'GOLDEN PERFECT!' : `${judgement}!`;
+        gameState.feedbackText = `${label} +${totalPoints}`;
+        gameState.feedbackColor =
+            judgement === 'GOLDEN_PERFECT' ? '#ffd166' : judgement === 'PERFECT' ? '#4ea88a' : '#f6bd60';
         gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
-        playUiSound(judgement === 'PERFECT' ? 659.25 : 523.25);
+        playUiSound(judgement === 'GOLDEN_PERFECT' ? 783.99 : judgement === 'PERFECT' ? 659.25 : 523.25);
     } else {
         gameState.combo = 0;
         if (UI.combo) {
