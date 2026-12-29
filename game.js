@@ -20,7 +20,7 @@ const CONFIG = {
         maxHealth: 100,
         startingHealth: 100,
         hitRecovery: 2,
-        missPenalty: 12,
+        missPenalty: 5,
         hazardPenalty: 15
     },
     SCORING: {
@@ -88,6 +88,7 @@ const CONFIG = {
             difficulty: 'easy',
             pattern: 'croissantPrep',
             pointsPerHit: 100,
+            minQualifyingScore: 1500,
             mechanics: {
                 hazards: false,
                 obstacles: false,
@@ -106,6 +107,7 @@ const CONFIG = {
             difficulty: 'normal',
             pattern: 'afternoonRush',
             pointsPerHit: 150,
+            minQualifyingScore: 3000,
             mechanics: {
                 hazards: true,
                 obstacles: true,
@@ -113,7 +115,7 @@ const CONFIG = {
                 burnTimerSeconds: 12.5,
                 bonusCues: false
             },
-            unlocked: true
+            unlocked: false
         },
         evening: {
             id: 'evening',
@@ -125,6 +127,7 @@ const CONFIG = {
             difficulty: 'hard',
             pattern: 'espressoFinale',
             pointsPerHit: 200,
+            minQualifyingScore: 5000,
             mechanics: {
                 hazards: true,
                 hazardProbability: 0.25,
@@ -147,6 +150,7 @@ const CONFIG = {
             difficulty: 'master',
             pattern: 'midnightPatisserie',
             pointsPerHit: 250,
+            minQualifyingScore: 7500,
             mechanics: {
                 hazards: true,
                 hazardProbability: 0.28,
@@ -221,6 +225,7 @@ const UI = {
     resumeBtn: document.getElementById('resumeBtn'),
     restartBtn: document.getElementById('restartBtn'),
     pauseToMenuBtn: document.getElementById('pauseToMenuBtn'),
+    nextLevelBtn: document.getElementById('nextLevelBtn'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     endedToMenuBtn: document.getElementById('endedToMenuBtn'),
     levelGrid: document.getElementById('levelGrid')
@@ -498,6 +503,17 @@ function bindEvents() {
         });
     }
 
+    if (UI.nextLevelBtn) {
+        UI.nextLevelBtn.addEventListener('click', () => {
+            const levelKeys = Object.keys(CONFIG.LEVELS);
+            const idx = levelKeys.indexOf(gameState.currentLevelId);
+            if (idx !== -1 && idx + 1 < levelKeys.length) {
+                playUiSound(587.33);
+                startLevel(levelKeys[idx + 1]);
+            }
+        });
+    }
+
     if (UI.playAgainBtn) {
         UI.playAgainBtn.addEventListener('click', () => {
             playUiSound(523.25);
@@ -564,6 +580,9 @@ function renderResultScreen() {
         : 0;
 
     const failed = gameState.health <= 0 || (level.maxMistakes && gameState.mistakes >= level.maxMistakes);
+    const qualifyingScore = level.minQualifyingScore || 0;
+    const qualified = !failed && gameState.score >= qualifyingScore;
+
     let stars = 0;
     if (!failed) {
         if (accuracy >= 90) {
@@ -576,10 +595,17 @@ function renderResultScreen() {
     }
 
     if (UI.endedTitle) {
-        UI.endedTitle.textContent = failed ? 'Service Failed!' : 'Service Complete!';
+        if (failed) {
+            UI.endedTitle.textContent = 'Service Failed!';
+        } else if (qualified) {
+            UI.endedTitle.textContent = 'Service Complete! Next Level Unlocked!';
+        } else {
+            UI.endedTitle.textContent = `Need ${qualifyingScore} pts to Unlock Next Level`;
+        }
     }
     if (UI.starRating) {
         UI.starRating.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        UI.starRating.classList.toggle('shine', qualified && stars > 0);
     }
     if (UI.finalScore) {
         UI.finalScore.textContent = String(gameState.score);
@@ -605,14 +631,18 @@ function renderResultScreen() {
         gameState.bestScores[level.id] = gameState.score;
     }
 
-    if (!failed) {
-        const levelKeys = Object.keys(CONFIG.LEVELS);
-        const idx = levelKeys.indexOf(level.id);
-        if (idx !== -1 && idx + 1 < levelKeys.length) {
-            const nextKey = levelKeys[idx + 1];
-            CONFIG.LEVELS[nextKey].unlocked = true;
-            renderLevelSelect();
-        }
+    const levelKeys = Object.keys(CONFIG.LEVELS);
+    const idx = levelKeys.indexOf(level.id);
+    const hasNextLevel = idx !== -1 && idx + 1 < levelKeys.length;
+
+    if (qualified && hasNextLevel) {
+        const nextKey = levelKeys[idx + 1];
+        CONFIG.LEVELS[nextKey].unlocked = true;
+        renderLevelSelect();
+    }
+
+    if (UI.nextLevelBtn) {
+        UI.nextLevelBtn.classList.toggle('hidden', !(qualified && hasNextLevel));
     }
 
     saveProgress();
