@@ -19,8 +19,9 @@ const CONFIG = {
     HEALTH: {
         maxHealth: 100,
         startingHealth: 100,
-        hitRecovery: 3,
-        missPenalty: 12
+        hitRecovery: 2,
+        missPenalty: 12,
+        hazardPenalty: 15
     },
     SCORING: {
         PERFECT: 100,
@@ -193,6 +194,7 @@ const SCREENS = {
 const UI = {
     score: document.getElementById('scoreDisplay'),
     combo: document.getElementById('comboDisplay'),
+    health: document.getElementById('healthDisplay'),
     bpm: document.getElementById('bpmDisplay'),
     finalScore: document.getElementById('finalScoreDisplay'),
     overlay: document.getElementById('startOverlay'),
@@ -321,6 +323,7 @@ function startLevel(levelId) {
     if (UI.bpm) {
         UI.bpm.textContent = String(level.bpm);
     }
+    updateHealthDisplay();
 
     startGame(true);
 }
@@ -585,6 +588,7 @@ function startGame(resetState = true) {
         if (UI.combo) {
             UI.combo.textContent = '0x';
         }
+        updateHealthDisplay();
         scheduleUpcomingCues();
     }
 
@@ -716,7 +720,50 @@ function awardHazardAvoidance() {
 }
 
 /**
- * Apply score, combo bonus, and visual/audio feedback for a judgement.
+ * Update the health value shown in the HUD.
+ */
+function updateHealthDisplay() {
+    if (UI.health) {
+        UI.health.textContent = String(gameState.health);
+    }
+}
+
+/**
+ * Adjust player health within [0, maxHealth] and end the shift if health reaches 0.
+ * @param {number} delta
+ */
+function applyHealthChange(delta) {
+    const level = getLevelConfig(gameState.currentLevelId);
+    const maxHealth = level.health ?? CONFIG.HEALTH.maxHealth;
+    gameState.health = Math.max(0, Math.min(maxHealth, gameState.health + delta));
+    updateHealthDisplay();
+
+    if (gameState.health <= 0 && gameState.currentScreen === SCREENS.GAMEPLAY) {
+        setScreen(SCREENS.ENDED);
+    }
+}
+
+/**
+ * Apply hazard damage and reset combo.
+ */
+function applyHazardHit() {
+    const level = getLevelConfig(gameState.currentLevelId);
+    const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
+    const damage = Math.round(CONFIG.HEALTH.hazardPenalty * diff.penaltyMultiplier);
+
+    gameState.combo = 0;
+    if (UI.combo) {
+        UI.combo.textContent = '0x';
+    }
+    gameState.feedbackText = `HAZARD -${damage} HP`;
+    gameState.feedbackColor = '#f28482';
+    gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+    playUiSound(180);
+    applyHealthChange(-damage);
+}
+
+/**
+ * Apply score, combo bonus, health, and visual/audio feedback for a judgement.
  * @param {'GOLDEN_PERFECT'|'PERFECT'|'GOOD'|'MISS'} judgement
  * @param {object} level
  * @param {object} diff
@@ -734,6 +781,10 @@ function applyJudgement(judgement, level, diff) {
         );
         const totalPoints = Math.round((basePoints + comboBonus) * diff.scoreMultiplier);
         gameState.score += totalPoints;
+
+        if (judgement === 'PERFECT' || judgement === 'GOLDEN_PERFECT') {
+            applyHealthChange(CONFIG.HEALTH.hitRecovery);
+        }
 
         if (UI.score) {
             UI.score.textContent = String(gameState.score);
@@ -763,6 +814,9 @@ function applyJudgement(judgement, level, diff) {
         gameState.feedbackColor = '#f28482';
         gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
         playUiSound(220);
+
+        const penalty = Math.round(CONFIG.HEALTH.missPenalty * diff.penaltyMultiplier);
+        applyHealthChange(-penalty);
     }
 }
 
