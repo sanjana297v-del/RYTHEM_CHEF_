@@ -234,11 +234,15 @@ const KEY_ACTION_MAP = {
     Space: 'serve'
 };
 
+const STORAGE_KEY = 'rhythmChefSaveData_v1';
+
 const gameState = {
     currentScreen: SCREENS.MENU,
     currentLevelId: 'afternoon',
     isRunning: false,
     soundEnabled: true,
+    highScore: 0,
+    bestScores: {},
     listenersBound: false,
     animationFrameId: null,
     score: 0,
@@ -276,7 +280,9 @@ function init() {
         return;
     }
 
+    loadProgress();
     resizeCanvas();
+    updateSoundButtonUI();
 
     if (UI.bpm) {
         UI.bpm.textContent = String(gameState.bpm);
@@ -285,6 +291,74 @@ function init() {
     renderLevelSelect();
     bindEvents();
     setScreen(SCREENS.MENU);
+}
+
+/**
+ * Safely load saved progress (high score, per-level bests, unlocked levels, sound)
+ * from localStorage.
+ */
+function loadProgress() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            return;
+        }
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') {
+            return;
+        }
+
+        if (typeof data.highScore === 'number') {
+            gameState.highScore = data.highScore;
+        }
+        if (data.bestScores && typeof data.bestScores === 'object') {
+            gameState.bestScores = data.bestScores;
+        }
+        if (typeof data.soundEnabled === 'boolean') {
+            gameState.soundEnabled = data.soundEnabled;
+        }
+        if (Array.isArray(data.unlockedLevels)) {
+            data.unlockedLevels.forEach((levelId) => {
+                if (CONFIG.LEVELS[levelId]) {
+                    CONFIG.LEVELS[levelId].unlocked = true;
+                }
+            });
+        }
+    } catch (err) {
+        console.warn('Could not load saved progress:', err);
+    }
+}
+
+/**
+ * Safely save current progress to localStorage.
+ */
+function saveProgress() {
+    try {
+        const unlockedLevels = Object.values(CONFIG.LEVELS)
+            .filter((lvl) => lvl.unlocked)
+            .map((lvl) => lvl.id);
+
+        const payload = {
+            highScore: gameState.highScore,
+            bestScores: gameState.bestScores,
+            unlockedLevels,
+            soundEnabled: gameState.soundEnabled
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+        console.warn('Could not save progress:', err);
+    }
+}
+
+/**
+ * Sync the Sound button text and aria-pressed state with gameState.soundEnabled.
+ */
+function updateSoundButtonUI() {
+    if (UI.soundBtn) {
+        UI.soundBtn.textContent = gameState.soundEnabled ? 'Sound: On' : 'Sound: Off';
+        UI.soundBtn.setAttribute('aria-pressed', String(gameState.soundEnabled));
+        UI.soundBtn.classList.toggle('muted', !gameState.soundEnabled);
+    }
 }
 
 /**
@@ -522,6 +596,26 @@ function renderResultScreen() {
     if (UI.misses) {
         UI.misses.textContent = String(gameState.misses);
     }
+
+    if (gameState.score > gameState.highScore) {
+        gameState.highScore = gameState.score;
+    }
+    const prevBest = gameState.bestScores[level.id] || 0;
+    if (gameState.score > prevBest) {
+        gameState.bestScores[level.id] = gameState.score;
+    }
+
+    if (!failed) {
+        const levelKeys = Object.keys(CONFIG.LEVELS);
+        const idx = levelKeys.indexOf(level.id);
+        if (idx !== -1 && idx + 1 < levelKeys.length) {
+            const nextKey = levelKeys[idx + 1];
+            CONFIG.LEVELS[nextKey].unlocked = true;
+            renderLevelSelect();
+        }
+    }
+
+    saveProgress();
 }
 
 /**
@@ -657,12 +751,8 @@ const audioEngine = {
  */
 function toggleSound() {
     gameState.soundEnabled = !gameState.soundEnabled;
-
-    if (UI.soundBtn) {
-        UI.soundBtn.textContent = gameState.soundEnabled ? 'Sound: On' : 'Sound: Off';
-        UI.soundBtn.setAttribute('aria-pressed', String(gameState.soundEnabled));
-        UI.soundBtn.classList.toggle('muted', !gameState.soundEnabled);
-    }
+    updateSoundButtonUI();
+    saveProgress();
 
     if (gameState.soundEnabled) {
         playUiSound(587.33);
