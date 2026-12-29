@@ -1,0 +1,97 @@
+.hud {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+.hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.hud-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.hud-value {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--espresso);
+    font-variant-numeric: tabular-nums;
+}
+
+#game-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 800 / 500;
+    background-color: #24160e;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+    border: 3px solid var(--espresso);
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.game-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(36, 22, 14, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 24px;
+    color: var(--bg-cream);
+    transition: opacity 0.25s ease;
+}
+
+.game-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.game-overlay h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.game-overlay p {
+    font-size: 1rem;
+    color: var(--bg-warm);
+}
+
+.btn-primary {
+    margin-top: 6px;
+    padding: 12px 28px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    background-color: var(--caramel);
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--caramel-hover);
+    transform: translateY(-1px);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}

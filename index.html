@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rhythm Chef: The Melody Cafe</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="game.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="cafe-header">
+            <div class="brand">
+                <h1>Rhythm Chef</h1>
+                <span class="subtitle">The Melody Cafe</span>
+            </div>
+            <div class="hud">
+                <div class="hud-item">
+                    <span class="hud-label">Score</span>
+                    <span id="scoreDisplay" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Combo</span>
+                    <span id="comboDisplay" class="hud-value">0x</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">BPM</span>
+                    <span id="bpmDisplay" class="hud-value">120</span>
+                </div>
+            </div>
+        </header>
+
+        <main id="game-container">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+            <div id="startOverlay" class="game-overlay">
+                <h2>Welcome to The Melody Cafe</h2>
+                <p>Get ready to cook on the beat!</p>
+                <button id="startBtn" class="btn-primary" type="button">Start Service</button>
+            </div>
+        </main>
+
+        <footer class="cafe-footer">
+            <p>Press <kbd>Space</kbd> or click <strong>Start Service</strong> to begin.</p>
+        </footer>
+    </div>
+
+    <script src="game.js" defer></script>
+</body>
+</html>

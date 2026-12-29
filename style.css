@@ -1,0 +1,87 @@
+:root {
+    --bg-cream: #fdf6ec;
+    --bg-warm: #f5e6d3;
+    --espresso: #3b2314;
+    --caramel: #c87d4b;
+    --caramel-hover: #b36b3c;
+    --berry: #d94e5c;
+    --mint: #4ea88a;
+    --text-dark: #2c1a0e;
+    --text-muted: #7a5c48;
+    --shadow-soft: 0 10px 30px rgba(59, 35, 20, 0.12);
+    --radius-lg: 16px;
+    --radius-md: 10px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.app-wrapper {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cafe-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 20px;
+    background-color: var(--bg-warm);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+}
+
+.brand h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--espresso);
+    line-height: 1.1;
+}
+
+.brand .subtitle {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--caramel);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cafe-footer {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+kbd {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 0.8rem;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--espresso);
+    background-color: #fff;
+    border: 1px solid #d8c3b0;
+    border-radius: 5px;
+    box-shadow: 0 1px 0 #d8c3b0;
+}
