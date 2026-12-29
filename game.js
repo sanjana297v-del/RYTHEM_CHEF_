@@ -34,8 +34,8 @@ const CONFIG = {
     DIFFICULTIES: {
         easy: {
             label: 'Easy',
-            windowMultiplier: 1.25,
-            penaltyMultiplier: 0.75,
+            windowMultiplier: 1.4,
+            penaltyMultiplier: 0.4,
             scoreMultiplier: 1.0
         },
         normal: {
@@ -87,8 +87,9 @@ const CONFIG = {
             health: 100,
             difficulty: 'easy',
             pattern: 'croissantPrep',
+            beatInterval: 2,
             pointsPerHit: 100,
-            minQualifyingScore: 1500,
+            minQualifyingScore: 1000,
             mechanics: {
                 hazards: false,
                 obstacles: false,
@@ -106,10 +107,12 @@ const CONFIG = {
             health: 100,
             difficulty: 'normal',
             pattern: 'afternoonRush',
+            beatInterval: 2,
             pointsPerHit: 150,
-            minQualifyingScore: 3000,
+            minQualifyingScore: 2000,
             mechanics: {
                 hazards: true,
+                hazardProbability: 0.12,
                 obstacles: true,
                 burn: true,
                 burnTimerSeconds: 12.5,
@@ -1274,7 +1277,7 @@ function scheduleUpcomingCues() {
         });
 
         gameState.patternIndex += 1;
-        gameState.nextCueBeat += 1;
+        gameState.nextCueBeat += level.beatInterval || 1;
     }
 }
 
