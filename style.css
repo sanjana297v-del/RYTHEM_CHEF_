@@ -1,16 +1,21 @@
 :root {
-    --bg-cream: #fdf6ec;
-    --bg-warm: #f5e6d3;
-    --espresso: #3b2314;
-    --caramel: #c87d4b;
-    --caramel-hover: #b36b3c;
-    --berry: #d94e5c;
-    --mint: #4ea88a;
-    --text-dark: #2c1a0e;
-    --text-muted: #7a5c48;
-    --shadow-soft: 0 10px 30px rgba(59, 35, 20, 0.12);
-    --radius-lg: 16px;
-    --radius-md: 10px;
+    --bg-cream: #fff9f2;
+    --bg-warm: #fff1e6;
+    --strawberry: #f28482;
+    --strawberry-hover: #e56b6f;
+    --strawberry-soft: #ffe5ec;
+    --strawberry-border: #f4c2c2;
+    --cafe-cocoa: #4a2c2a;
+    --cafe-muted: #7a5c58;
+    --caramel: #d48c6a;
+    --pastel-mint: #d8f3dc;
+    --mint-text: #2d5a3f;
+    --mint-border: #b7e4c7;
+    --shadow-soft: 0 12px 30px rgba(74, 44, 42, 0.1);
+    --shadow-hover: 0 8px 18px rgba(242, 132, 130, 0.22);
+    --radius-lg: 20px;
+    --radius-md: 12px;
+    --transition-smooth: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -22,9 +27,9 @@
 }
 
 body {
-    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: var(--bg-cream);
-    color: var(--text-dark);
+    font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(160deg, var(--bg-cream) 0%, var(--strawberry-soft) 100%);
+    color: var(--cafe-cocoa);
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -46,42 +51,57 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 14px 20px;
-    background-color: var(--bg-warm);
+    padding: 14px 22px;
+    background-color: rgba(255, 255, 255, 0.85);
+    border: 2px solid var(--strawberry-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(6px);
 }
 
 .brand h1 {
-    font-size: 1.5rem;
+    font-size: 1.55rem;
     font-weight: 800;
-    color: var(--espresso);
+    color: var(--cafe-cocoa);
+    letter-spacing: -0.02em;
     line-height: 1.1;
 }
 
 .brand .subtitle {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--caramel);
-    letter-spacing: 0.04em;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--strawberry-hover);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 .cafe-footer {
     text-align: center;
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--cafe-muted);
 }
 
 kbd {
     display: inline-block;
-    padding: 2px 7px;
+    padding: 2px 8px;
     font-size: 0.8rem;
     font-family: inherit;
-    font-weight: 600;
-    color: var(--espresso);
+    font-weight: 700;
+    color: var(--cafe-cocoa);
     background-color: #fff;
-    border: 1px solid #d8c3b0;
-    border-radius: 5px;
-    box-shadow: 0 1px 0 #d8c3b0;
+    border: 1px solid var(--strawberry-border);
+    border-radius: 6px;
+    box-shadow: 0 2px 0 var(--strawberry-border);
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 12px;
+    }
+
+    .cafe-header {
+        padding: 12px 16px;
+        justify-content: center;
+        text-align: center;
+    }
 }
