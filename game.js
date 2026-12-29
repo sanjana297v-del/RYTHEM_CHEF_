@@ -208,6 +208,14 @@ const UI = {
     levelGrid: document.getElementById('levelGrid')
 };
 
+const KEY_ACTION_MAP = {
+    KeyA: 'chop',
+    KeyS: 'stir',
+    KeyD: 'fry',
+    KeyF: 'flip',
+    Space: 'serve'
+};
+
 const gameState = {
     currentScreen: SCREENS.MENU,
     currentLevelId: 'afternoon',
@@ -225,7 +233,10 @@ const gameState = {
     cues: [],
     lastTimestamp: 0,
     elapsedTime: 0,
-    beatProgress: 0
+    beatProgress: 0,
+    feedbackText: '',
+    feedbackColor: '#fff9f2',
+    feedbackTimer: 0
 };
 
 /**
@@ -583,6 +594,10 @@ function startGame(resetState = true) {
  * @param {KeyboardEvent} event
  */
 function handleKeyDown(event) {
+    if (event.repeat) {
+        return;
+    }
+
     if (event.code === 'Escape') {
         if (gameState.currentScreen === SCREENS.GAMEPLAY) {
             setScreen(SCREENS.PAUSED);
@@ -598,10 +613,66 @@ function handleKeyDown(event) {
         return;
     }
 
+    if (gameState.currentScreen === SCREENS.GAMEPLAY) {
+        const action = KEY_ACTION_MAP[event.code];
+        if (action) {
+            event.preventDefault();
+            handleCookingAction(action);
+        }
+        return;
+    }
+
     if (event.code === 'Space' && gameState.currentScreen === SCREENS.MENU) {
         event.preventDefault();
         playUiSound(523.25);
         setScreen(SCREENS.LEVEL_SELECT);
+    }
+}
+
+/**
+ * Evaluate a player's cooking action against the nearest upcoming cue.
+ * @param {string} action
+ */
+function handleCookingAction(action) {
+    const level = getLevelConfig(gameState.currentLevelId);
+    const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
+    const hitWindowSec = (CONFIG.TIMERS.hitWindowMs * diff.windowMultiplier) / 1000;
+    const perfectWindowSec = (CONFIG.TIMERS.perfectWindowMs * diff.windowMultiplier) / 1000;
+
+    const targetCue = gameState.cues.find(
+        (cue) => !cue.hit && Math.abs(cue.targetTime - gameState.elapsedTime) <= hitWindowSec
+    );
+
+    if (targetCue && targetCue.step === action) {
+        targetCue.hit = true;
+        const offset = Math.abs(targetCue.targetTime - gameState.elapsedTime);
+        const isPerfect = offset <= perfectWindowSec;
+
+        gameState.combo += 1;
+        const basePoints = level.pointsPerHit || 100;
+        const points = Math.round(basePoints * (isPerfect ? 1.5 : 1) * diff.scoreMultiplier);
+        gameState.score += points;
+
+        if (UI.score) {
+            UI.score.textContent = String(gameState.score);
+        }
+        if (UI.combo) {
+            UI.combo.textContent = `${gameState.combo}x`;
+        }
+
+        gameState.feedbackText = isPerfect ? 'PERFECT!' : 'GOOD!';
+        gameState.feedbackColor = isPerfect ? '#4ea88a' : '#f6bd60';
+        gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+        playUiSound(isPerfect ? 659.25 : 523.25);
+    } else {
+        gameState.combo = 0;
+        if (UI.combo) {
+            UI.combo.textContent = '0x';
+        }
+        gameState.feedbackText = 'MISS';
+        gameState.feedbackColor = '#f28482';
+        gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+        playUiSound(220);
     }
 }
 
@@ -671,6 +742,10 @@ function update(deltaTime) {
     gameState.cues = gameState.cues.filter(
         (cue) => !cue.hit && gameState.elapsedTime - cue.targetTime <= missWindowSec
     );
+
+    if (gameState.feedbackTimer > 0) {
+        gameState.feedbackTimer = Math.max(0, gameState.feedbackTimer - deltaTime);
+    }
 }
 
 /**
@@ -1001,6 +1076,14 @@ function render() {
         });
     }
     ctx.restore();
+
+    // Hit/miss feedback text
+    if (gameState.feedbackTimer > 0 && gameState.feedbackText) {
+        ctx.fillStyle = gameState.feedbackColor;
+        ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(gameState.feedbackText, centerX, laneY - 48);
+    }
 
     // Status label
     ctx.fillStyle = COLORS.text;
