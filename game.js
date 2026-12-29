@@ -40,40 +40,64 @@ const CONFIG = {
             windowMultiplier: 0.8,
             penaltyMultiplier: 1.35,
             scoreMultiplier: 1.6
+        },
+        master: {
+            label: 'Master',
+            windowMultiplier: 0.65,
+            penaltyMultiplier: 1.6,
+            scoreMultiplier: 2.0
         }
     },
     COOKING_PATTERNS: {
         croissantPrep: ['chop', 'fold', 'bake', 'plate'],
         afternoonRush: ['whisk', 'pour', 'flip', 'glaze', 'serve'],
-        espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve']
+        espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve'],
+        midnightPatisserie: ['sift', 'whip', 'pipe', 'torch', 'garnish', 'serve']
     },
     LEVELS: {
         morning: {
             id: 'morning',
             name: 'Morning Croissants',
+            description: 'Warm up with flaky butter croissants and a gentle morning groove.',
             bpm: 100,
             durationSeconds: 45,
             difficulty: 'easy',
             pattern: 'croissantPrep',
-            pointsPerHit: 100
+            pointsPerHit: 100,
+            unlocked: true
         },
         afternoon: {
             id: 'afternoon',
             name: 'Afternoon Rush',
+            description: 'Keep up with sweet berry tarts as the cafe fills with guests.',
             bpm: 120,
             durationSeconds: 60,
             difficulty: 'normal',
             pattern: 'afternoonRush',
-            pointsPerHit: 150
+            pointsPerHit: 150,
+            unlocked: true
         },
         evening: {
             id: 'evening',
             name: 'Evening Espresso',
+            description: 'Fast-paced espresso and dessert plating for dinner regulars.',
             bpm: 140,
             durationSeconds: 75,
             difficulty: 'hard',
             pattern: 'espressoFinale',
-            pointsPerHit: 200
+            pointsPerHit: 200,
+            unlocked: false
+        },
+        midnight: {
+            id: 'midnight',
+            name: 'Midnight Patisserie',
+            description: 'Aria Belle’s signature late-night showcase at full tempo.',
+            bpm: 150,
+            durationSeconds: 90,
+            difficulty: 'master',
+            pattern: 'midnightPatisserie',
+            pointsPerHit: 250,
+            unlocked: false
         }
     },
     COLORS: {
@@ -131,17 +155,19 @@ const UI = {
     pauseToMenuBtn: document.getElementById('pauseToMenuBtn'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     endedToMenuBtn: document.getElementById('endedToMenuBtn'),
-    levelBtns: document.querySelectorAll('.level-btn')
+    levelGrid: document.getElementById('levelGrid')
 };
 
 const gameState = {
     currentScreen: SCREENS.MENU,
+    currentLevelId: 'afternoon',
     isRunning: false,
     soundEnabled: true,
     listenersBound: false,
     animationFrameId: null,
     score: 0,
     combo: 0,
+    health: CONFIG.HEALTH.startingHealth,
     bpm: CONFIG.BPM,
     lastTimestamp: 0,
     elapsedTime: 0,
@@ -163,8 +189,66 @@ function init() {
         UI.bpm.textContent = String(gameState.bpm);
     }
 
+    renderLevelSelect();
     bindEvents();
     setScreen(SCREENS.MENU);
+}
+
+/**
+ * Render the 4 level cards into #levelGrid with difficulty badges and lock states.
+ */
+function renderLevelSelect() {
+    if (!UI.levelGrid) {
+        return;
+    }
+
+    UI.levelGrid.innerHTML = '';
+
+    Object.values(CONFIG.LEVELS).forEach((level) => {
+        const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `level-card${level.unlocked ? '' : ' locked'}`;
+        card.disabled = !level.unlocked;
+
+        card.innerHTML = `
+            <div class="level-card-header">
+                <span class="level-title">${level.name}</span>
+                <span class="difficulty-badge difficulty-${level.difficulty}">${diff.label}</span>
+            </div>
+            <p class="level-desc">${level.description}</p>
+            <div class="level-meta">
+                <span>${level.bpm} BPM • ${level.durationSeconds}s</span>
+                <span>${level.unlocked ? 'Unlocked' : '🔒 Locked'}</span>
+            </div>
+        `;
+
+        if (level.unlocked) {
+            card.addEventListener('click', () => {
+                playUiSound(587.33);
+                startLevel(level.id);
+            });
+        }
+
+        UI.levelGrid.appendChild(card);
+    });
+}
+
+/**
+ * Apply a level's configuration and start gameplay.
+ * @param {string} levelId
+ */
+function startLevel(levelId) {
+    const level = getLevelConfig(levelId);
+    gameState.currentLevelId = level.id;
+    gameState.bpm = level.bpm;
+    gameState.health = CONFIG.HEALTH.startingHealth;
+
+    if (UI.bpm) {
+        UI.bpm.textContent = String(level.bpm);
+    }
+
+    startGame(true);
 }
 
 /**
@@ -221,18 +305,6 @@ function bindEvents() {
             setScreen(SCREENS.MENU);
         });
     }
-
-    UI.levelBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const selectedBpm = Number(btn.dataset.bpm) || CONFIG.BPM;
-            gameState.bpm = selectedBpm;
-            if (UI.bpm) {
-                UI.bpm.textContent = String(selectedBpm);
-            }
-            playUiSound(587.33);
-            startGame(true);
-        });
-    });
 
     if (UI.resumeBtn) {
         UI.resumeBtn.addEventListener('click', () => {

@@ -79,15 +79,11 @@
                 </div>
             </div>
             <div id="levelSelectModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="levelSelectTitle">
-                <div class="modal-card">
+                <div class="modal-card level-modal-card">
                     <h3 id="levelSelectTitle">Select Service</h3>
                     <p class="modal-text">Choose a cafe shift to begin:</p>
-                    <div class="menu-buttons">
-                        <button class="btn-menu btn-start level-btn" data-bpm="100" type="button">Morning Croissants (100 BPM)</button>
-                        <button class="btn-menu btn-pastel level-btn" data-bpm="120" type="button">Afternoon Rush (120 BPM)</button>
-                        <button class="btn-menu btn-pastel level-btn" data-bpm="140" type="button">Evening Espresso (140 BPM)</button>
-                        <button id="closeLevelSelectBtn" class="btn-menu btn-sound muted" type="button">Back to Menu</button>
-                    </div>
+                    <div id="levelGrid" class="level-grid"></div>
+                    <button id="closeLevelSelectBtn" class="btn-menu btn-sound muted" type="button">Back to Menu</button>
                 </div>
             </div>
 
