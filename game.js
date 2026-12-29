@@ -465,6 +465,206 @@ function renderBackground() {
 }
 
 /**
+ * Render charming kitchen utensils and ingredients on the counter.
+ */
+function renderKitchenProps() {
+    const counterY = CONFIG.CANVAS_HEIGHT - 130;
+
+    // Utensil crock (left side) with wooden spoon & whisk
+    ctx.save();
+    ctx.fillStyle = '#f4c2c2';
+    ctx.fillRect(72, counterY - 38, 34, 38);
+    ctx.fillStyle = '#ffe5ec';
+    ctx.fillRect(69, counterY - 42, 40, 6);
+
+    // Wooden spoon
+    ctx.strokeStyle = '#c88a55';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(82, counterY - 42);
+    ctx.lineTo(76, counterY - 68);
+    ctx.stroke();
+    ctx.fillStyle = '#c88a55';
+    ctx.beginPath();
+    ctx.ellipse(75, counterY - 72, 6, 9, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Whisk
+    ctx.strokeStyle = '#d9d9d9';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(96, counterY - 42);
+    ctx.lineTo(102, counterY - 68);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(103, counterY - 72, 6, 8, 0.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Flour jar (left-center)
+    ctx.fillStyle = 'rgba(255, 249, 242, 0.9)';
+    ctx.fillRect(130, counterY - 44, 36, 44);
+    ctx.fillStyle = '#f28482';
+    ctx.fillRect(128, counterY - 50, 40, 8);
+    ctx.fillStyle = '#4a2c2a';
+    ctx.font = '700 9px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('FLOUR', 148, counterY - 18);
+
+    // Bowl of strawberries (right side)
+    ctx.fillStyle = '#fff1e6';
+    ctx.beginPath();
+    ctx.arc(640, counterY - 16, 26, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#f28482';
+    [628, 640, 652].forEach((sx, idx) => {
+        ctx.beginPath();
+        ctx.arc(sx, counterY - 20 - (idx % 2) * 5, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4ea88a';
+        ctx.fillRect(sx - 2, counterY - 28 - (idx % 2) * 5, 4, 3);
+        ctx.fillStyle = '#f28482';
+    });
+
+    // Steaming pastel teacup (far right)
+    ctx.fillStyle = '#ffe5ec';
+    ctx.fillRect(700, counterY - 26, 28, 26);
+    ctx.strokeStyle = '#ffe5ec';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(728, counterY - 14, 7, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+
+    const steamOffset = Math.sin(gameState.elapsedTime * 3) * 3;
+    ctx.strokeStyle = 'rgba(255, 249, 242, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(710, counterY - 32);
+    ctx.quadraticCurveTo(710 + steamOffset, counterY - 44, 712, counterY - 54);
+    ctx.moveTo(720, counterY - 32);
+    ctx.quadraticCurveTo(720 - steamOffset, counterY - 44, 722, counterY - 54);
+    ctx.stroke();
+    ctx.restore();
+}
+
+/**
+ * Render Aria Belle, the adult chef, with chocolate-brown hair, hazel eyes,
+ * strawberry hair clip, pink chef outfit, and subtle idle animations.
+ */
+function renderAriaBelle() {
+    const baseX = CONFIG.CANVAS_WIDTH / 2;
+    const counterY = CONFIG.CANVAS_HEIGHT - 130;
+    const idleBob = Math.sin(gameState.elapsedTime * 3.2) * 2.5;
+    const y = counterY + idleBob;
+
+    ctx.save();
+
+    // Back chocolate-brown hair
+    ctx.fillStyle = '#4b2e23';
+    ctx.beginPath();
+    ctx.arc(baseX, y - 92, 34, Math.PI, 0);
+    ctx.lineTo(baseX + 36, y - 48);
+    ctx.lineTo(baseX - 36, y - 48);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pink chef outfit (jacket)
+    ctx.fillStyle = '#f7a1a8';
+    ctx.beginPath();
+    ctx.roundRect(baseX - 30, y - 62, 60, 62, [14, 14, 0, 0]);
+    ctx.fill();
+
+    // Cream apron
+    ctx.fillStyle = '#fff9f2';
+    ctx.fillRect(baseX - 18, y - 44, 36, 44);
+
+    // Collar & buttons
+    ctx.fillStyle = '#ffe5ec';
+    ctx.beginPath();
+    ctx.moveTo(baseX - 14, y - 62);
+    ctx.lineTo(baseX, y - 48);
+    ctx.lineTo(baseX + 14, y - 62);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#f28482';
+    ctx.beginPath();
+    ctx.arc(baseX - 8, y - 34, 2.5, 0, Math.PI * 2);
+    ctx.arc(baseX + 8, y - 34, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Neck & Head
+    ctx.fillStyle = '#fbdcc4';
+    ctx.fillRect(baseX - 7, y - 70, 14, 12);
+    ctx.beginPath();
+    ctx.arc(baseX, y - 90, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(242, 132, 130, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(baseX - 14, y - 84, 5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(baseX + 14, y - 84, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hazel eyes with occasional blink
+    const isBlinking = Math.sin(gameState.elapsedTime * 1.4) > 0.97;
+    if (isBlinking) {
+        ctx.strokeStyle = '#4b2e23';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(baseX - 14, y - 91);
+        ctx.lineTo(baseX - 6, y - 91);
+        ctx.moveTo(baseX + 6, y - 91);
+        ctx.lineTo(baseX + 14, y - 91);
+        ctx.stroke();
+    } else {
+        ctx.fillStyle = '#7c6238';
+        ctx.beginPath();
+        ctx.arc(baseX - 10, y - 91, 4, 0, Math.PI * 2);
+        ctx.arc(baseX + 10, y - 91, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(baseX - 8.5, y - 92.5, 1.4, 0, Math.PI * 2);
+        ctx.arc(baseX + 11.5, y - 92.5, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Gentle smile
+    ctx.strokeStyle = '#8c4a47';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(baseX, y - 82, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Chocolate-brown bangs
+    ctx.fillStyle = '#4b2e23';
+    ctx.beginPath();
+    ctx.arc(baseX, y - 96, 26, Math.PI, 0);
+    ctx.fill();
+
+    // Strawberry hair clip (right side of her hair)
+    ctx.fillStyle = '#f28482';
+    ctx.beginPath();
+    ctx.arc(baseX + 18, y - 103, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ea88a';
+    ctx.fillRect(baseX + 16, y - 109, 4, 3);
+
+    // Chef toque (hat)
+    ctx.fillStyle = '#fff9f2';
+    ctx.beginPath();
+    ctx.arc(baseX - 10, y - 124, 11, 0, Math.PI * 2);
+    ctx.arc(baseX + 10, y - 124, 11, 0, Math.PI * 2);
+    ctx.arc(baseX, y - 128, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(baseX - 16, y - 120, 32, 10);
+
+    ctx.restore();
+}
+
+/**
  * Render the current frame to the Canvas 2D context.
  */
 function render() {
@@ -476,6 +676,8 @@ function render() {
 
     ctx.clearRect(0, 0, width, height);
     renderBackground();
+    renderKitchenProps();
+    renderAriaBelle();
 
     // Beat pulse indicator
     const laneY = height * 0.45;
