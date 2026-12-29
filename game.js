@@ -470,11 +470,128 @@ function setScreen(nextScreen) {
  */
 function stopLoop() {
     gameState.isRunning = false;
+    audioEngine.stopMusic();
     if (gameState.animationFrameId !== null) {
         cancelAnimationFrame(gameState.animationFrameId);
         gameState.animationFrameId = null;
     }
 }
+
+/**
+ * Web Audio API engine for BPM-synced background music and cooking SFX.
+ */
+const audioEngine = {
+    ctx: null,
+    musicTimerId: null,
+    stepIndex: 0,
+
+    ensureContext() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+                return null;
+            }
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+    },
+
+    playTone(freq, duration, type = 'sine', volume = 0.08, filterFreq = 2000) {
+        if (!gameState.soundEnabled) {
+            return;
+        }
+        const audioCtx = this.ensureContext();
+        if (!audioCtx) {
+            return;
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    },
+
+    playSfx(type) {
+        if (!gameState.soundEnabled) {
+            return;
+        }
+        switch (type) {
+            case 'chop':
+                this.playTone(320, 0.07, 'triangle', 0.12, 1800);
+                break;
+            case 'stir':
+                this.playTone(440, 0.12, 'sine', 0.08, 1200);
+                break;
+            case 'fry':
+                this.playTone(580, 0.1, 'sawtooth', 0.05, 1400);
+                break;
+            case 'flip':
+                this.playTone(660, 0.11, 'triangle', 0.09, 2200);
+                break;
+            case 'serve':
+                this.playTone(783.99, 0.16, 'sine', 0.1, 3000);
+                break;
+            case 'miss':
+            case 'hazard':
+                this.playTone(170, 0.16, 'sawtooth', 0.08, 600);
+                break;
+            default:
+                this.playTone(523.25, 0.12, 'sine', 0.08, 2000);
+        }
+    },
+
+    startMusic(bpm) {
+        this.stopMusic();
+        if (!gameState.soundEnabled) {
+            return;
+        }
+
+        const beatMs = (60 / bpm) * 1000;
+        const melody = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23];
+
+        const tick = () => {
+            if (!gameState.isRunning || !gameState.soundEnabled) {
+                return;
+            }
+            const note = melody[this.stepIndex % melody.length];
+            const isDownbeat = this.stepIndex % 4 === 0;
+            this.playTone(note, 0.18, 'triangle', isDownbeat ? 0.05 : 0.035, 1100);
+            if (isDownbeat) {
+                this.playTone(note / 2, 0.24, 'sine', 0.045, 500);
+            }
+            this.stepIndex += 1;
+        };
+
+        tick();
+        this.musicTimerId = setInterval(tick, beatMs);
+    },
+
+    stopMusic() {
+        if (this.musicTimerId !== null) {
+            clearInterval(this.musicTimerId);
+            this.musicTimerId = null;
+        }
+    }
+};
 
 /**
  * Toggle sound on/off and update the Sound button state.
@@ -490,6 +607,11 @@ function toggleSound() {
 
     if (gameState.soundEnabled) {
         playUiSound(587.33);
+        if (gameState.isRunning) {
+            audioEngine.startMusic(gameState.bpm);
+        }
+    } else {
+        audioEngine.stopMusic();
     }
 }
 
@@ -498,30 +620,7 @@ function toggleSound() {
  * @param {number} frequency
  */
 function playUiSound(frequency) {
-    if (!gameState.soundEnabled) {
-        return;
-    }
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) {
-        return;
-    }
-
-    const audioCtx = new AudioCtx();
-    const oscillator = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
-
-    gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
-
-    oscillator.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-
-    oscillator.start();
-    oscillator.stop(audioCtx.currentTime + 0.15);
+    audioEngine.playTone(frequency, 0.14, 'sine', 0.08, 2400);
 }
 
 /**
@@ -614,6 +713,7 @@ function startGame(resetState = true) {
 
     gameState.isRunning = true;
     gameState.lastTimestamp = performance.now();
+    audioEngine.startMusic(gameState.bpm);
     gameState.animationFrameId = requestAnimationFrame(gameLoop);
 }
 
@@ -723,6 +823,7 @@ function handleCookingAction(action) {
     }
 
     targetCue.hit = true;
+    audioEngine.playSfx(action);
     let judgement = judgeTiming(gameState.elapsedTime, targetCue.targetTime, level);
     if (judgement === 'PERFECT' && targetCue.isGolden) {
         judgement = 'GOLDEN_PERFECT';
