@@ -78,6 +78,41 @@
                     <button id="closeCreditsBtn" class="btn-menu btn-start" type="button">Back</button>
                 </div>
             </div>
+            <div id="levelSelectModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="levelSelectTitle">
+                <div class="modal-card">
+                    <h3 id="levelSelectTitle">Select Service</h3>
+                    <p class="modal-text">Choose a cafe shift to begin:</p>
+                    <div class="menu-buttons">
+                        <button class="btn-menu btn-start level-btn" data-bpm="100" type="button">Morning Croissants (100 BPM)</button>
+                        <button class="btn-menu btn-pastel level-btn" data-bpm="120" type="button">Afternoon Rush (120 BPM)</button>
+                        <button class="btn-menu btn-pastel level-btn" data-bpm="140" type="button">Evening Espresso (140 BPM)</button>
+                        <button id="closeLevelSelectBtn" class="btn-menu btn-sound muted" type="button">Back to Menu</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="pausedModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pausedTitle">
+                <div class="modal-card">
+                    <h3 id="pausedTitle">Service Paused</h3>
+                    <p class="modal-text">Take a quick breather in the kitchen.</p>
+                    <div class="menu-buttons">
+                        <button id="resumeBtn" class="btn-menu btn-start" type="button">Resume</button>
+                        <button id="restartBtn" class="btn-menu btn-pastel" type="button">Restart</button>
+                        <button id="pauseToMenuBtn" class="btn-menu btn-pastel" type="button">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="endedModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="endedTitle">
+                <div class="modal-card">
+                    <h3 id="endedTitle">Service Complete!</h3>
+                    <p class="modal-text">Final Score: <strong id="finalScoreDisplay">0</strong></p>
+                    <div class="menu-buttons">
+                        <button id="playAgainBtn" class="btn-menu btn-start" type="button">Play Again</button>
+                        <button id="endedToMenuBtn" class="btn-menu btn-pastel" type="button">Main Menu</button>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <footer class="cafe-footer">

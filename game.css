@@ -243,6 +243,14 @@
     width: 100%;
 }
 
+.modal-card .menu-buttons {
+    margin-top: 12px;
+}
+
+.modal-card .menu-buttons .btn-menu {
+    margin-top: 0;
+}
+
 @keyframes floatSlow {
     0%, 100% {
         transform: translateY(0) rotate(0deg);

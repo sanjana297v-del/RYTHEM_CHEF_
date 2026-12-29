@@ -23,10 +23,21 @@ const CONFIG = {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
+const SCREENS = {
+    MENU: 'MENU',
+    LEVEL_SELECT: 'LEVEL_SELECT',
+    HOW_TO_PLAY: 'HOW_TO_PLAY',
+    CREDITS: 'CREDITS',
+    GAMEPLAY: 'GAMEPLAY',
+    PAUSED: 'PAUSED',
+    ENDED: 'ENDED'
+};
+
 const UI = {
     score: document.getElementById('scoreDisplay'),
     combo: document.getElementById('comboDisplay'),
     bpm: document.getElementById('bpmDisplay'),
+    finalScore: document.getElementById('finalScoreDisplay'),
     overlay: document.getElementById('startOverlay'),
     startBtn: document.getElementById('startBtn'),
     howToPlayBtn: document.getElementById('howToPlayBtn'),
@@ -34,13 +45,25 @@ const UI = {
     soundBtn: document.getElementById('soundBtn'),
     howToPlayModal: document.getElementById('howToPlayModal'),
     creditsModal: document.getElementById('creditsModal'),
+    levelSelectModal: document.getElementById('levelSelectModal'),
+    pausedModal: document.getElementById('pausedModal'),
+    endedModal: document.getElementById('endedModal'),
     closeHowToPlayBtn: document.getElementById('closeHowToPlayBtn'),
-    closeCreditsBtn: document.getElementById('closeCreditsBtn')
+    closeCreditsBtn: document.getElementById('closeCreditsBtn'),
+    closeLevelSelectBtn: document.getElementById('closeLevelSelectBtn'),
+    resumeBtn: document.getElementById('resumeBtn'),
+    restartBtn: document.getElementById('restartBtn'),
+    pauseToMenuBtn: document.getElementById('pauseToMenuBtn'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    endedToMenuBtn: document.getElementById('endedToMenuBtn'),
+    levelBtns: document.querySelectorAll('.level-btn')
 };
 
 const gameState = {
+    currentScreen: SCREENS.MENU,
     isRunning: false,
     soundEnabled: true,
+    listenersBound: false,
     animationFrameId: null,
     score: 0,
     combo: 0,
@@ -65,24 +88,37 @@ function init() {
         UI.bpm.textContent = String(gameState.bpm);
     }
 
+    bindEvents();
+    setScreen(SCREENS.MENU);
+}
+
+/**
+ * Bind all UI and window event listeners once to avoid duplicates.
+ */
+function bindEvents() {
+    if (gameState.listenersBound) {
+        return;
+    }
+    gameState.listenersBound = true;
+
     if (UI.startBtn) {
         UI.startBtn.addEventListener('click', () => {
             playUiSound(523.25);
-            startGame();
+            setScreen(SCREENS.LEVEL_SELECT);
         });
     }
 
     if (UI.howToPlayBtn) {
         UI.howToPlayBtn.addEventListener('click', () => {
             playUiSound(440);
-            openModal(UI.howToPlayModal);
+            setScreen(SCREENS.HOW_TO_PLAY);
         });
     }
 
     if (UI.creditsBtn) {
         UI.creditsBtn.addEventListener('click', () => {
             playUiSound(440);
-            openModal(UI.creditsModal);
+            setScreen(SCREENS.CREDITS);
         });
     }
 
@@ -93,21 +129,121 @@ function init() {
     if (UI.closeHowToPlayBtn) {
         UI.closeHowToPlayBtn.addEventListener('click', () => {
             playUiSound(392);
-            closeAllModals();
+            setScreen(SCREENS.MENU);
         });
     }
 
     if (UI.closeCreditsBtn) {
         UI.closeCreditsBtn.addEventListener('click', () => {
             playUiSound(392);
-            closeAllModals();
+            setScreen(SCREENS.MENU);
+        });
+    }
+
+    if (UI.closeLevelSelectBtn) {
+        UI.closeLevelSelectBtn.addEventListener('click', () => {
+            playUiSound(392);
+            setScreen(SCREENS.MENU);
+        });
+    }
+
+    UI.levelBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const selectedBpm = Number(btn.dataset.bpm) || CONFIG.BPM;
+            gameState.bpm = selectedBpm;
+            if (UI.bpm) {
+                UI.bpm.textContent = String(selectedBpm);
+            }
+            playUiSound(587.33);
+            startGame(true);
+        });
+    });
+
+    if (UI.resumeBtn) {
+        UI.resumeBtn.addEventListener('click', () => {
+            playUiSound(523.25);
+            startGame(false);
+        });
+    }
+
+    if (UI.restartBtn) {
+        UI.restartBtn.addEventListener('click', () => {
+            playUiSound(523.25);
+            startGame(true);
+        });
+    }
+
+    if (UI.pauseToMenuBtn) {
+        UI.pauseToMenuBtn.addEventListener('click', () => {
+            playUiSound(392);
+            setScreen(SCREENS.MENU);
+        });
+    }
+
+    if (UI.playAgainBtn) {
+        UI.playAgainBtn.addEventListener('click', () => {
+            playUiSound(523.25);
+            startGame(true);
+        });
+    }
+
+    if (UI.endedToMenuBtn) {
+        UI.endedToMenuBtn.addEventListener('click', () => {
+            playUiSound(392);
+            setScreen(SCREENS.MENU);
         });
     }
 
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', handleKeyDown);
+}
 
-    render();
+/**
+ * Centralized screen manager: ensures only the target screen is visible
+ * and manages the game loop state cleanly.
+ * @param {string} nextScreen
+ */
+function setScreen(nextScreen) {
+    gameState.currentScreen = nextScreen;
+
+    const screenElements = {
+        [SCREENS.MENU]: UI.overlay,
+        [SCREENS.LEVEL_SELECT]: UI.levelSelectModal,
+        [SCREENS.HOW_TO_PLAY]: UI.howToPlayModal,
+        [SCREENS.CREDITS]: UI.creditsModal,
+        [SCREENS.PAUSED]: UI.pausedModal,
+        [SCREENS.ENDED]: UI.endedModal
+    };
+
+    Object.values(screenElements).forEach((el) => {
+        if (el) {
+            el.classList.add('hidden');
+        }
+    });
+
+    const activeElement = screenElements[nextScreen];
+    if (activeElement) {
+        activeElement.classList.remove('hidden');
+    }
+
+    if (nextScreen !== SCREENS.GAMEPLAY) {
+        stopLoop();
+        if (nextScreen === SCREENS.ENDED && UI.finalScore) {
+            UI.finalScore.textContent = String(gameState.score);
+        }
+        render();
+    }
+}
+
+/**
+ * Stop the active animation loop if running.
+ */
+function stopLoop() {
+    gameState.isRunning = false;
+    if (gameState.animationFrameId !== null) {
+        cancelAnimationFrame(gameState.animationFrameId);
+        gameState.animationFrameId = null;
+    }
 }
 
 /**
@@ -208,38 +344,58 @@ function resizeCanvas() {
 }
 
 /**
- * Start the game loop and hide the start overlay.
+ * Start or resume gameplay and transition to the GAMEPLAY screen.
+ * @param {boolean} resetState - Whether to reset score, combo, and timing.
  */
-function startGame() {
+function startGame(resetState = true) {
+    if (resetState) {
+        gameState.score = 0;
+        gameState.combo = 0;
+        gameState.elapsedTime = 0;
+        gameState.beatProgress = 0;
+        if (UI.score) {
+            UI.score.textContent = '0';
+        }
+        if (UI.combo) {
+            UI.combo.textContent = '0x';
+        }
+    }
+
+    setScreen(SCREENS.GAMEPLAY);
+
     if (gameState.isRunning || gameState.animationFrameId !== null) {
         return;
     }
 
     gameState.isRunning = true;
     gameState.lastTimestamp = performance.now();
-
-    if (UI.overlay) {
-        UI.overlay.classList.add('hidden');
-    }
-
     gameState.animationFrameId = requestAnimationFrame(gameLoop);
 }
 
 /**
- * Handle keyboard input.
+ * Handle keyboard input across screens.
  * @param {KeyboardEvent} event
  */
 function handleKeyDown(event) {
     if (event.code === 'Escape') {
-        closeAllModals();
+        if (gameState.currentScreen === SCREENS.GAMEPLAY) {
+            setScreen(SCREENS.PAUSED);
+        } else if (gameState.currentScreen === SCREENS.PAUSED) {
+            startGame(false);
+        } else if (
+            gameState.currentScreen === SCREENS.HOW_TO_PLAY ||
+            gameState.currentScreen === SCREENS.CREDITS ||
+            gameState.currentScreen === SCREENS.LEVEL_SELECT
+        ) {
+            setScreen(SCREENS.MENU);
+        }
         return;
     }
 
-    if (event.code === 'Space' && !gameState.isRunning) {
+    if (event.code === 'Space' && gameState.currentScreen === SCREENS.MENU) {
         event.preventDefault();
-        closeAllModals();
         playUiSound(523.25);
-        startGame();
+        setScreen(SCREENS.LEVEL_SELECT);
     }
 }
 
