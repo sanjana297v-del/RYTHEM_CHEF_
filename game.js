@@ -630,28 +630,76 @@ function handleKeyDown(event) {
 }
 
 /**
+ * Resolve timing windows (in seconds) for a level, using level overrides or
+ * difficulty-scaled defaults.
+ * @param {object} level
+ */
+function getLevelTimingWindows(level) {
+    const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
+    const custom = level.timingWindows || {};
+
+    return {
+        perfectSec: (custom.perfectMs ?? CONFIG.TIMERS.perfectWindowMs * diff.windowMultiplier) / 1000,
+        goodSec: (custom.goodMs ?? CONFIG.TIMERS.goodWindowMs * diff.windowMultiplier) / 1000,
+        missSec: (custom.missMs ?? CONFIG.TIMERS.hitWindowMs * diff.windowMultiplier) / 1000
+    };
+}
+
+/**
+ * Judge player input timing against a cue's target time.
+ * @param {number} inputTime
+ * @param {number} targetTime
+ * @param {object} level
+ * @returns {'PERFECT'|'GOOD'|'MISS'}
+ */
+function judgeTiming(inputTime, targetTime, level) {
+    const diffSec = Math.abs(inputTime - targetTime);
+    const windows = getLevelTimingWindows(level);
+
+    if (diffSec <= windows.perfectSec) {
+        return 'PERFECT';
+    }
+    if (diffSec <= windows.goodSec) {
+        return 'GOOD';
+    }
+    return 'MISS';
+}
+
+/**
  * Evaluate a player's cooking action against the nearest upcoming cue.
  * @param {string} action
  */
 function handleCookingAction(action) {
     const level = getLevelConfig(gameState.currentLevelId);
     const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
-    const hitWindowSec = (CONFIG.TIMERS.hitWindowMs * diff.windowMultiplier) / 1000;
-    const perfectWindowSec = (CONFIG.TIMERS.perfectWindowMs * diff.windowMultiplier) / 1000;
+    const windows = getLevelTimingWindows(level);
 
     const targetCue = gameState.cues.find(
-        (cue) => !cue.hit && Math.abs(cue.targetTime - gameState.elapsedTime) <= hitWindowSec
+        (cue) => !cue.hit && Math.abs(cue.targetTime - gameState.elapsedTime) <= windows.missSec
     );
 
-    if (targetCue && targetCue.step === action) {
-        targetCue.hit = true;
-        const offset = Math.abs(targetCue.targetTime - gameState.elapsedTime);
-        const isPerfect = offset <= perfectWindowSec;
+    if (!targetCue || targetCue.step !== action) {
+        applyJudgement('MISS', level, diff);
+        return;
+    }
 
+    targetCue.hit = true;
+    const judgement = judgeTiming(gameState.elapsedTime, targetCue.targetTime, level);
+    applyJudgement(judgement, level, diff);
+}
+
+/**
+ * Apply score, combo, and visual/audio feedback for a judgement.
+ * @param {'PERFECT'|'GOOD'|'MISS'} judgement
+ * @param {object} level
+ * @param {object} diff
+ */
+function applyJudgement(judgement, level, diff) {
+    if (judgement === 'PERFECT' || judgement === 'GOOD') {
         gameState.combo += 1;
         const basePoints = level.pointsPerHit || 100;
-        const points = Math.round(basePoints * (isPerfect ? 1.5 : 1) * diff.scoreMultiplier);
-        gameState.score += points;
+        const timingMultiplier = judgement === 'PERFECT' ? 1.5 : 1.0;
+        gameState.score += Math.round(basePoints * timingMultiplier * diff.scoreMultiplier);
 
         if (UI.score) {
             UI.score.textContent = String(gameState.score);
@@ -660,10 +708,10 @@ function handleCookingAction(action) {
             UI.combo.textContent = `${gameState.combo}x`;
         }
 
-        gameState.feedbackText = isPerfect ? 'PERFECT!' : 'GOOD!';
-        gameState.feedbackColor = isPerfect ? '#4ea88a' : '#f6bd60';
+        gameState.feedbackText = `${judgement}!`;
+        gameState.feedbackColor = judgement === 'PERFECT' ? '#4ea88a' : '#f6bd60';
         gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
-        playUiSound(isPerfect ? 659.25 : 523.25);
+        playUiSound(judgement === 'PERFECT' ? 659.25 : 523.25);
     } else {
         gameState.combo = 0;
         if (UI.combo) {
@@ -738,10 +786,22 @@ function update(deltaTime) {
 
     scheduleUpcomingCues();
 
-    const missWindowSec = CONFIG.TIMERS.hitWindowMs / 1000;
-    gameState.cues = gameState.cues.filter(
-        (cue) => !cue.hit && gameState.elapsedTime - cue.targetTime <= missWindowSec
-    );
+    const level = getLevelConfig(gameState.currentLevelId);
+    const diff = CONFIG.DIFFICULTIES[level.difficulty] || CONFIG.DIFFICULTIES.normal;
+    const windows = getLevelTimingWindows(level);
+
+    const remainingCues = [];
+    gameState.cues.forEach((cue) => {
+        if (cue.hit) {
+            return;
+        }
+        if (gameState.elapsedTime - cue.targetTime > windows.missSec) {
+            applyJudgement('MISS', level, diff);
+        } else {
+            remainingCues.push(cue);
+        }
+    });
+    gameState.cues = remainingCues;
 
     if (gameState.feedbackTimer > 0) {
         gameState.feedbackTimer = Math.max(0, gameState.feedbackTimer - deltaTime);
