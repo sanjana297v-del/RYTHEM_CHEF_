@@ -236,12 +236,15 @@ const gameState = {
     score: 0,
     combo: 0,
     maxCombo: 0,
+    mistakes: 0,
     health: CONFIG.HEALTH.startingHealth,
     bpm: CONFIG.BPM,
     beatDuration: 60 / CONFIG.BPM,
     nextCueBeat: 2,
     patternIndex: 0,
     cues: [],
+    levelTimer: 0,
+    burnTimer: 0,
     lastTimestamp: 0,
     elapsedTime: 0,
     beatProgress: 0,
@@ -573,15 +576,19 @@ function resizeCanvas() {
  */
 function startGame(resetState = true) {
     if (resetState) {
+        const level = getLevelConfig(gameState.currentLevelId);
         gameState.score = 0;
         gameState.combo = 0;
         gameState.maxCombo = 0;
+        gameState.mistakes = 0;
         gameState.elapsedTime = 0;
         gameState.beatProgress = 0;
         gameState.beatDuration = 60 / gameState.bpm;
         gameState.nextCueBeat = 2;
         gameState.patternIndex = 0;
         gameState.cues = [];
+        gameState.levelTimer = level.durationSeconds || 60;
+        gameState.burnTimer = level.mechanics?.burn ? level.mechanics.burnTimerSeconds : 0;
         if (UI.score) {
             UI.score.textContent = '0';
         }
@@ -786,6 +793,11 @@ function applyJudgement(judgement, level, diff) {
             applyHealthChange(CONFIG.HEALTH.hitRecovery);
         }
 
+        if (level.mechanics?.burn) {
+            const maxBurn = level.mechanics.burnTimerSeconds;
+            gameState.burnTimer = Math.min(maxBurn, gameState.burnTimer + 4.5);
+        }
+
         if (UI.score) {
             UI.score.textContent = String(gameState.score);
         }
@@ -901,6 +913,41 @@ function update(deltaTime) {
 
     if (gameState.feedbackTimer > 0) {
         gameState.feedbackTimer = Math.max(0, gameState.feedbackTimer - deltaTime);
+    }
+
+    // Level timer countdown
+    gameState.levelTimer = Math.max(0, gameState.levelTimer - deltaTime);
+    if (gameState.levelTimer <= 0) {
+        setScreen(SCREENS.ENDED);
+        return;
+    }
+
+    // Burn countdown (when enabled for the level)
+    if (level.mechanics?.burn) {
+        gameState.burnTimer -= deltaTime;
+        if (gameState.burnTimer <= 0) {
+            gameState.score = Math.max(0, gameState.score - 100);
+            gameState.mistakes += 1;
+            if (UI.score) {
+                UI.score.textContent = String(gameState.score);
+            }
+
+            gameState.feedbackText = 'BURNED! -100 PTS / -20 HP';
+            gameState.feedbackColor = '#f28482';
+            gameState.feedbackTimer = CONFIG.TIMERS.feedbackDurationMs / 1000;
+            playUiSound(160);
+
+            applyHealthChange(-20);
+
+            if (level.maxMistakes && gameState.mistakes >= level.maxMistakes && gameState.currentScreen === SCREENS.GAMEPLAY) {
+                setScreen(SCREENS.ENDED);
+                return;
+            }
+
+            if (gameState.currentScreen === SCREENS.GAMEPLAY) {
+                gameState.burnTimer = level.mechanics.burnTimerSeconds;
+            }
+        }
     }
 }
 
@@ -1252,6 +1299,22 @@ function render() {
         ctx.textAlign = 'center';
         ctx.fillText(`${gameState.combo}x COMBO!`, 0, 0);
         ctx.restore();
+    }
+
+    // Level timer & burn countdown display
+    if (gameState.isRunning) {
+        const level = getLevelConfig(gameState.currentLevelId);
+        ctx.fillStyle = '#fff9f2';
+        ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Time: ${Math.ceil(gameState.levelTimer)}s`, 22, 34);
+
+        if (level.mechanics?.burn) {
+            const isUrgent = gameState.burnTimer <= 3;
+            ctx.fillStyle = isUrgent ? '#f28482' : '#f6bd60';
+            ctx.textAlign = 'right';
+            ctx.fillText(`Burn: ${gameState.burnTimer.toFixed(1)}s`, width - 22, 34);
+        }
     }
 
     // Status label
