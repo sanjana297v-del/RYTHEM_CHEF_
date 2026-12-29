@@ -55,7 +55,11 @@ const CONFIG = {
             'grind', 'tamp', 'brew', 'steam', 'pour', 'foam',
             'swirl', 'drizzle', 'sprinkle', 'pair', 'plate', 'serve'
         ],
-        midnightPatisserie: ['sift', 'whip', 'pipe', 'torch', 'garnish', 'serve']
+        midnightPatisserie: [
+            'sift', 'whisk', 'fold', 'pipe', 'bake',
+            'cool', 'slice', 'layer', 'frost', 'torch',
+            'glaze', 'sprinkle', 'garnish', 'plate', 'serve'
+        ]
     },
     LEVELS: {
         morning: {
@@ -119,12 +123,23 @@ const CONFIG = {
         midnight: {
             id: 'midnight',
             name: 'Midnight Patisserie',
-            description: 'Aria Belle’s signature late-night showcase at full tempo.',
-            bpm: 150,
-            durationSeconds: 90,
+            description: '152 BPM master showcase: 15 steps, 80 health, max 5 mistakes, 28% hazards/bonus, 8.5s burn timer.',
+            bpm: 152,
+            durationSeconds: 100,
+            health: 80,
+            maxMistakes: 5,
             difficulty: 'master',
             pattern: 'midnightPatisserie',
             pointsPerHit: 250,
+            mechanics: {
+                hazards: true,
+                hazardProbability: 0.28,
+                obstacles: true,
+                burn: true,
+                burnTimerSeconds: 8.5,
+                bonusCues: true,
+                bonusProbability: 0.28
+            },
             unlocked: false
         }
     },
