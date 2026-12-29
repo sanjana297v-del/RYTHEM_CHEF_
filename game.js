@@ -212,6 +212,10 @@ const gameState = {
     combo: 0,
     health: CONFIG.HEALTH.startingHealth,
     bpm: CONFIG.BPM,
+    beatDuration: 60 / CONFIG.BPM,
+    nextCueBeat: 2,
+    patternIndex: 0,
+    cues: [],
     lastTimestamp: 0,
     elapsedTime: 0,
     beatProgress: 0
@@ -543,12 +547,17 @@ function startGame(resetState = true) {
         gameState.combo = 0;
         gameState.elapsedTime = 0;
         gameState.beatProgress = 0;
+        gameState.beatDuration = 60 / gameState.bpm;
+        gameState.nextCueBeat = 2;
+        gameState.patternIndex = 0;
+        gameState.cues = [];
         if (UI.score) {
             UI.score.textContent = '0';
         }
         if (UI.combo) {
             UI.combo.textContent = '0x';
         }
+        scheduleUpcomingCues();
     }
 
     setScreen(SCREENS.GAMEPLAY);
@@ -610,14 +619,51 @@ function gameLoop(timestamp) {
 }
 
 /**
- * Update game state and beat timing.
+ * Schedule cooking cues ahead of the current elapsed time using target beat timing (60 / BPM).
+ */
+function scheduleUpcomingCues() {
+    const level = getLevelConfig(gameState.currentLevelId);
+    const pattern = CONFIG.COOKING_PATTERNS[level.pattern] || CONFIG.COOKING_PATTERNS.afternoonRush;
+    const beatDuration = 60 / gameState.bpm;
+    gameState.beatDuration = beatDuration;
+
+    const lookaheadBeats = 4;
+    const lookaheadTime = gameState.elapsedTime + beatDuration * lookaheadBeats;
+
+    while (gameState.nextCueBeat * beatDuration <= lookaheadTime) {
+        const targetTime = gameState.nextCueBeat * beatDuration;
+        const stepName = pattern[gameState.patternIndex % pattern.length];
+
+        gameState.cues.push({
+            id: gameState.nextCueBeat,
+            step: stepName,
+            targetBeat: gameState.nextCueBeat,
+            targetTime,
+            hit: false
+        });
+
+        gameState.patternIndex += 1;
+        gameState.nextCueBeat += 1;
+    }
+}
+
+/**
+ * Update game state, BPM beat progress, and scheduled cooking cues.
  * @param {number} deltaTime - Seconds since last frame.
  */
 function update(deltaTime) {
     gameState.elapsedTime += deltaTime;
 
-    const beatsPerSecond = gameState.bpm / 60;
-    gameState.beatProgress = (gameState.elapsedTime * beatsPerSecond) % 1;
+    const beatDuration = 60 / gameState.bpm;
+    gameState.beatDuration = beatDuration;
+    gameState.beatProgress = (gameState.elapsedTime % beatDuration) / beatDuration;
+
+    scheduleUpcomingCues();
+
+    const missWindowSec = CONFIG.TIMERS.hitWindowMs / 1000;
+    gameState.cues = gameState.cues.filter(
+        (cue) => !cue.hit && gameState.elapsedTime - cue.targetTime <= missWindowSec
+    );
 }
 
 /**
@@ -886,6 +932,28 @@ function render() {
     ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.accent;
     ctx.fill();
+
+    // Render scheduled cooking cues moving toward the target beat ring
+    const leadTime = gameState.beatDuration * 2;
+    const spawnX = width - 80;
+    gameState.cues.forEach((cue) => {
+        const timeUntilHit = cue.targetTime - gameState.elapsedTime;
+        const progress = 1 - timeUntilHit / leadTime;
+        if (progress < 0 || progress > 1.15) {
+            return;
+        }
+
+        const cueX = spawnX + (centerX - spawnX) * progress;
+        ctx.fillStyle = '#f28482';
+        ctx.beginPath();
+        ctx.arc(cueX, centerY, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff9f2';
+        ctx.font = '700 10px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(cue.step.toUpperCase(), cueX, centerY - 20);
+    });
     ctx.restore();
 
     // Status label
