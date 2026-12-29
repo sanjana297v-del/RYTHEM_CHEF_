@@ -699,7 +699,18 @@ function handleCookingAction(action) {
         (cue) => !cue.hit && Math.abs(cue.targetTime - gameState.elapsedTime) <= windows.missSec
     );
 
-    if (!targetCue || targetCue.step !== action) {
+    if (!targetCue) {
+        applyJudgement('MISS', level, diff);
+        return;
+    }
+
+    if (targetCue.isHazard) {
+        targetCue.hit = true;
+        applyHazardHit();
+        return;
+    }
+
+    if (targetCue.step !== action) {
         applyJudgement('MISS', level, diff);
         return;
     }
@@ -868,11 +879,19 @@ function scheduleUpcomingCues() {
         const targetTime = gameState.nextCueBeat * beatDuration;
         const stepName = pattern[gameState.patternIndex % pattern.length];
 
+        const hazardProb = level.mechanics?.hazards ? (level.mechanics.hazardProbability ?? 0.2) : 0;
+        const bonusProb = level.mechanics?.bonusCues ? (level.mechanics.bonusProbability ?? 0.2) : 0;
+
+        const isHazard = hazardProb > 0 && Math.random() < hazardProb;
+        const isGolden = !isHazard && bonusProb > 0 && Math.random() < bonusProb;
+
         gameState.cues.push({
             id: gameState.nextCueBeat,
             step: stepName,
             targetBeat: gameState.nextCueBeat,
             targetTime,
+            isHazard,
+            isGolden,
             hit: false
         });
 
@@ -904,7 +923,11 @@ function update(deltaTime) {
             return;
         }
         if (gameState.elapsedTime - cue.targetTime > windows.missSec) {
-            applyJudgement('MISS', level, diff);
+            if (cue.isHazard) {
+                awardHazardAvoidance();
+            } else {
+                applyJudgement('MISS', level, diff);
+            }
         } else {
             remainingCues.push(cue);
         }
@@ -1231,21 +1254,27 @@ function render() {
         const action = CONFIG.COOKING_ACTIONS[cue.step] || CONFIG.COOKING_ACTIONS.chop;
         const cueX = spawnX + (centerX - spawnX) * progress;
 
-        ctx.fillStyle = action.color;
+        ctx.fillStyle = cue.isHazard ? '#e63946' : cue.isGolden ? '#ffd166' : action.color;
         ctx.beginPath();
         ctx.arc(cueX, centerY, 16, 0, Math.PI * 2);
         ctx.fill();
+
+        if (cue.isGolden || cue.isHazard) {
+            ctx.strokeStyle = '#fff9f2';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
 
         ctx.fillStyle = '#24160e';
         ctx.font = '14px "Segoe UI Emoji", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(action.icon, cueX, centerY + 1);
+        ctx.fillText(cue.isHazard ? '🔥' : cue.isGolden ? '⭐' : action.icon, cueX, centerY + 1);
 
-        ctx.fillStyle = '#fff9f2';
+        ctx.fillStyle = cue.isHazard ? '#ffb3b3' : cue.isGolden ? '#ffd166' : '#fff9f2';
         ctx.font = '700 10px "Segoe UI", sans-serif';
         ctx.textBaseline = 'alphabetic';
-        ctx.fillText(action.label, cueX, centerY - 22);
+        ctx.fillText(cue.isHazard ? 'AVOID!' : action.label, cueX, centerY - 22);
     });
 
     // Upcoming cues preview strip at top-center
