@@ -50,7 +50,7 @@ const CONFIG = {
     },
     COOKING_PATTERNS: {
         croissantPrep: ['chop', 'fold', 'fill', 'bake', 'plate'],
-        afternoonRush: ['whisk', 'pour', 'flip', 'glaze', 'serve'],
+        afternoonRush: ['whisk', 'pour', 'flip', 'simmer', 'glaze', 'garnish', 'plate', 'serve'],
         espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve'],
         midnightPatisserie: ['sift', 'whip', 'pipe', 'torch', 'garnish', 'serve']
     },
@@ -76,12 +76,20 @@ const CONFIG = {
         afternoon: {
             id: 'afternoon',
             name: 'Afternoon Rush',
-            description: 'Keep up with sweet berry tarts as the cafe fills with guests.',
-            bpm: 120,
-            durationSeconds: 60,
+            description: '8 cooking steps with moving obstacles, hazards, and a 12.5s burn timer.',
+            bpm: 112,
+            durationSeconds: 80,
+            health: 100,
             difficulty: 'normal',
             pattern: 'afternoonRush',
             pointsPerHit: 150,
+            mechanics: {
+                hazards: true,
+                obstacles: true,
+                burn: true,
+                burnTimerSeconds: 12.5,
+                bonusCues: false
+            },
             unlocked: true
         },
         evening: {
