@@ -51,7 +51,10 @@ const CONFIG = {
     COOKING_PATTERNS: {
         croissantPrep: ['chop', 'fold', 'fill', 'bake', 'plate'],
         afternoonRush: ['whisk', 'pour', 'flip', 'simmer', 'glaze', 'garnish', 'plate', 'serve'],
-        espressoFinale: ['grind', 'tamp', 'brew', 'foam', 'drizzle', 'serve'],
+        espressoFinale: [
+            'grind', 'tamp', 'brew', 'steam', 'pour', 'foam',
+            'swirl', 'drizzle', 'sprinkle', 'pair', 'plate', 'serve'
+        ],
         midnightPatisserie: ['sift', 'whip', 'pipe', 'torch', 'garnish', 'serve']
     },
     LEVELS: {
@@ -95,12 +98,22 @@ const CONFIG = {
         evening: {
             id: 'evening',
             name: 'Evening Espresso',
-            description: 'Fast-paced espresso and dessert plating for dinner regulars.',
-            bpm: 140,
-            durationSeconds: 75,
+            description: 'Faster 132 BPM rhythm with 12 steps, 25% hazards, 24% bonus cues, and a 10s burn timer.',
+            bpm: 132,
+            durationSeconds: 90,
+            health: 100,
             difficulty: 'hard',
             pattern: 'espressoFinale',
             pointsPerHit: 200,
+            mechanics: {
+                hazards: true,
+                hazardProbability: 0.25,
+                obstacles: true,
+                burn: true,
+                burnTimerSeconds: 10,
+                bonusCues: true,
+                bonusProbability: 0.24
+            },
             unlocked: false
         },
         midnight: {
