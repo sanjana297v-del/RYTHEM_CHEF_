@@ -112,9 +112,16 @@
             </div>
 
             <div id="endedModal" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="endedTitle">
-                <div class="modal-card">
+                <div class="modal-card result-card">
                     <h3 id="endedTitle">Service Complete!</h3>
-                    <p class="modal-text">Final Score: <strong id="finalScoreDisplay">0</strong></p>
+                    <div id="starRatingDisplay" class="star-rating" aria-label="Star Rating">★★★</div>
+                    <div class="result-stats">
+                        <div class="stat-row"><span>Final Score</span><strong id="finalScoreDisplay">0</strong></div>
+                        <div class="stat-row"><span>Accuracy</span><strong id="accuracyDisplay">0%</strong></div>
+                        <div class="stat-row"><span>Perfect Hits</span><strong id="perfectHitsDisplay">0</strong></div>
+                        <div class="stat-row"><span>Good Hits</span><strong id="goodHitsDisplay">0</strong></div>
+                        <div class="stat-row"><span>Misses</span><strong id="missesDisplay">0</strong></div>
+                    </div>
                     <div class="menu-buttons">
                         <button id="playAgainBtn" class="btn-menu btn-start" type="button">Play Again</button>
                         <button id="endedToMenuBtn" class="btn-menu btn-pastel" type="button">Main Menu</button>

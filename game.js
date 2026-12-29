@@ -199,6 +199,12 @@ const UI = {
     timer: document.getElementById('timerDisplay'),
     bpm: document.getElementById('bpmDisplay'),
     finalScore: document.getElementById('finalScoreDisplay'),
+    accuracy: document.getElementById('accuracyDisplay'),
+    perfectHits: document.getElementById('perfectHitsDisplay'),
+    goodHits: document.getElementById('goodHitsDisplay'),
+    misses: document.getElementById('missesDisplay'),
+    starRating: document.getElementById('starRatingDisplay'),
+    endedTitle: document.getElementById('endedTitle'),
     overlay: document.getElementById('startOverlay'),
     startBtn: document.getElementById('startBtn'),
     howToPlayBtn: document.getElementById('howToPlayBtn'),
@@ -238,6 +244,9 @@ const gameState = {
     score: 0,
     combo: 0,
     maxCombo: 0,
+    perfectHits: 0,
+    goodHits: 0,
+    misses: 0,
     mistakes: 0,
     health: CONFIG.HEALTH.startingHealth,
     bpm: CONFIG.BPM,
@@ -463,10 +472,55 @@ function setScreen(nextScreen) {
 
     if (nextScreen !== SCREENS.GAMEPLAY) {
         stopLoop();
-        if (nextScreen === SCREENS.ENDED && UI.finalScore) {
-            UI.finalScore.textContent = String(gameState.score);
+        if (nextScreen === SCREENS.ENDED) {
+            renderResultScreen();
         }
         render();
+    }
+}
+
+/**
+ * Calculate accuracy and star rating and populate the result screen.
+ */
+function renderResultScreen() {
+    const level = getLevelConfig(gameState.currentLevelId);
+    const total = gameState.perfectHits + gameState.goodHits + gameState.misses;
+    const accuracy = total > 0
+        ? Math.round(((gameState.perfectHits + gameState.goodHits * 0.5) / total) * 100)
+        : 0;
+
+    const failed = gameState.health <= 0 || (level.maxMistakes && gameState.mistakes >= level.maxMistakes);
+    let stars = 0;
+    if (!failed) {
+        if (accuracy >= 90) {
+            stars = 3;
+        } else if (accuracy >= 70) {
+            stars = 2;
+        } else if (accuracy >= 50) {
+            stars = 1;
+        }
+    }
+
+    if (UI.endedTitle) {
+        UI.endedTitle.textContent = failed ? 'Service Failed!' : 'Service Complete!';
+    }
+    if (UI.starRating) {
+        UI.starRating.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    }
+    if (UI.finalScore) {
+        UI.finalScore.textContent = String(gameState.score);
+    }
+    if (UI.accuracy) {
+        UI.accuracy.textContent = `${accuracy}%`;
+    }
+    if (UI.perfectHits) {
+        UI.perfectHits.textContent = String(gameState.perfectHits);
+    }
+    if (UI.goodHits) {
+        UI.goodHits.textContent = String(gameState.goodHits);
+    }
+    if (UI.misses) {
+        UI.misses.textContent = String(gameState.misses);
     }
 }
 
@@ -687,6 +741,9 @@ function startGame(resetState = true) {
         gameState.score = 0;
         gameState.combo = 0;
         gameState.maxCombo = 0;
+        gameState.perfectHits = 0;
+        gameState.goodHits = 0;
+        gameState.misses = 0;
         gameState.mistakes = 0;
         gameState.elapsedTime = 0;
         gameState.beatProgress = 0;
@@ -969,6 +1026,11 @@ function spawnFloatingPopup(x, y, text, color) {
 function applyJudgement(judgement, level, diff) {
     if (judgement === 'GOLDEN_PERFECT' || judgement === 'PERFECT' || judgement === 'GOOD') {
         gameState.combo += 1;
+        if (judgement === 'GOOD') {
+            gameState.goodHits += 1;
+        } else {
+            gameState.perfectHits += 1;
+        }
         if (gameState.combo > gameState.maxCombo) {
             gameState.maxCombo = gameState.combo;
         }
@@ -1016,6 +1078,7 @@ function applyJudgement(judgement, level, diff) {
         playUiSound(judgement === 'GOLDEN_PERFECT' ? 783.99 : judgement === 'PERFECT' ? 659.25 : 523.25);
     } else {
         gameState.combo = 0;
+        gameState.misses += 1;
         if (UI.combo) {
             UI.combo.textContent = '0x';
             UI.combo.classList.remove('combo-pop', 'combo-reset');
