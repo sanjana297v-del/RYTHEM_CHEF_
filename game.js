@@ -734,18 +734,31 @@ function handleKeyDown(event) {
         return;
     }
 
-    if (event.code === 'Escape') {
+    if (event.code === 'Escape' || event.code === 'KeyP') {
         if (gameState.currentScreen === SCREENS.GAMEPLAY) {
             setScreen(SCREENS.PAUSED);
         } else if (gameState.currentScreen === SCREENS.PAUSED) {
             startGame(false);
         } else if (
-            gameState.currentScreen === SCREENS.HOW_TO_PLAY ||
-            gameState.currentScreen === SCREENS.CREDITS ||
-            gameState.currentScreen === SCREENS.LEVEL_SELECT
+            event.code === 'Escape' &&
+            (gameState.currentScreen === SCREENS.HOW_TO_PLAY ||
+                gameState.currentScreen === SCREENS.CREDITS ||
+                gameState.currentScreen === SCREENS.LEVEL_SELECT)
         ) {
             setScreen(SCREENS.MENU);
         }
+        return;
+    }
+
+    if (
+        event.code === 'KeyR' &&
+        (gameState.currentScreen === SCREENS.GAMEPLAY ||
+            gameState.currentScreen === SCREENS.PAUSED ||
+            gameState.currentScreen === SCREENS.ENDED)
+    ) {
+        event.preventDefault();
+        playUiSound(523.25);
+        startLevel(gameState.currentLevelId);
         return;
     }
 
