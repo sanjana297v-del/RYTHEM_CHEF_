@@ -33,6 +33,7 @@ const UI = {
 
 const gameState = {
     isRunning: false,
+    animationFrameId: null,
     score: 0,
     combo: 0,
     bpm: CONFIG.BPM,
@@ -50,8 +51,7 @@ function init() {
         return;
     }
 
-    canvas.width = CONFIG.CANVAS_WIDTH;
-    canvas.height = CONFIG.CANVAS_HEIGHT;
+    resizeCanvas();
 
     if (UI.bpm) {
         UI.bpm.textContent = String(gameState.bpm);
@@ -61,16 +61,43 @@ function init() {
         UI.startBtn.addEventListener('click', startGame);
     }
 
+    window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', handleKeyDown);
 
     render();
 }
 
 /**
+ * Resize the canvas backing store for crisp high-DPI rendering while
+ * maintaining the logical 800x500 coordinate system.
+ */
+function resizeCanvas() {
+    if (!canvas || !ctx) {
+        return;
+    }
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const displayWidth = rect.width || CONFIG.CANVAS_WIDTH;
+    const displayHeight = rect.height || CONFIG.CANVAS_HEIGHT;
+
+    canvas.width = Math.round(displayWidth * dpr);
+    canvas.height = Math.round(displayHeight * dpr);
+
+    const scaleX = canvas.width / CONFIG.CANVAS_WIDTH;
+    const scaleY = canvas.height / CONFIG.CANVAS_HEIGHT;
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+    if (!gameState.isRunning) {
+        render();
+    }
+}
+
+/**
  * Start the game loop and hide the start overlay.
  */
 function startGame() {
-    if (gameState.isRunning) {
+    if (gameState.isRunning || gameState.animationFrameId !== null) {
         return;
     }
 
@@ -81,7 +108,7 @@ function startGame() {
         UI.overlay.classList.add('hidden');
     }
 
-    requestAnimationFrame(gameLoop);
+    gameState.animationFrameId = requestAnimationFrame(gameLoop);
 }
 
 /**
@@ -101,16 +128,18 @@ function handleKeyDown(event) {
  */
 function gameLoop(timestamp) {
     if (!gameState.isRunning) {
+        gameState.animationFrameId = null;
         return;
     }
 
-    const deltaTime = (timestamp - gameState.lastTimestamp) / 1000;
+    const rawDelta = (timestamp - gameState.lastTimestamp) / 1000;
+    const deltaTime = Math.min(rawDelta, 0.1);
     gameState.lastTimestamp = timestamp;
 
     update(deltaTime);
     render();
 
-    requestAnimationFrame(gameLoop);
+    gameState.animationFrameId = requestAnimationFrame(gameLoop);
 }
 
 /**
@@ -125,18 +154,23 @@ function update(deltaTime) {
 }
 
 /**
- * Render the current frame to the Canvas 2D context.
+ * Render the cafe background, counter, and rhythm lane.
  */
-function render() {
-    if (!ctx) {
-        return;
-    }
-
+function renderBackground() {
     const { CANVAS_WIDTH: width, CANVAS_HEIGHT: height, COLORS } = CONFIG;
 
-    // Background
-    ctx.fillStyle = COLORS.background;
+    // Warm cafe wall gradient
+    const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
+    bgGradient.addColorStop(0, '#24160e');
+    bgGradient.addColorStop(1, COLORS.background);
+    ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, width, height);
+
+    // Subtle decorative wall stripes
+    ctx.fillStyle = 'rgba(255, 246, 236, 0.025)';
+    for (let x = 0; x < width; x += 64) {
+        ctx.fillRect(x, 0, 32, height - 130);
+    }
 
     // Kitchen counter stage
     const counterHeight = 130;
@@ -146,13 +180,28 @@ function render() {
     ctx.fillStyle = COLORS.counterHighlight;
     ctx.fillRect(0, height - counterHeight, width, 6);
 
-    // Rhythm lane placeholder
+    // Rhythm lane
     const laneY = height * 0.45;
     const laneHeight = 64;
     ctx.fillStyle = COLORS.lane;
     ctx.fillRect(60, laneY - laneHeight / 2, width - 120, laneHeight);
+}
+
+/**
+ * Render the current frame to the Canvas 2D context.
+ */
+function render() {
+    if (!ctx) {
+        return;
+    }
+
+    const { CANVAS_WIDTH: width, CANVAS_HEIGHT: height, COLORS } = CONFIG;
+
+    ctx.clearRect(0, 0, width, height);
+    renderBackground();
 
     // Beat pulse indicator
+    const laneY = height * 0.45;
     const pulseScale = 1 + Math.sin(gameState.beatProgress * Math.PI) * 0.25;
     const centerX = width / 2;
     const centerY = laneY;
