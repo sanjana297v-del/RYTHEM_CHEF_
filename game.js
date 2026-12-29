@@ -87,9 +87,9 @@ const CONFIG = {
             health: 100,
             difficulty: 'easy',
             pattern: 'croissantPrep',
-            beatInterval: 2,
+            beatInterval: 6,
             pointsPerHit: 100,
-            minQualifyingScore: 1000,
+            minQualifyingScore: 600,
             mechanics: {
                 hazards: false,
                 obstacles: false,
